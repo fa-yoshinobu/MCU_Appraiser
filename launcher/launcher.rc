@@ -1,0 +1,26 @@
+#pragma code_page(65001)
+1 ICON "../app/icon.ico"
+1 24 "app.manifest"
+1 VERSIONINFO
+FILEVERSION 0,9,0,0
+PRODUCTVERSION 0,9,0,0
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "041104B0"
+  BEGIN
+   VALUE "FileDescription", "MCU Appraiser"
+   VALUE "ProductName", "MCU Appraiser"
+   VALUE "FileVersion", "0.9.0"
+   VALUE "ProductVersion", "0.9.0"
+   VALUE "CompanyName", "fa-yoshinobu"
+   VALUE "LegalCopyright", "Copyright (c) 2026 fa-yoshinobu - MIT License"
+   VALUE "OriginalFilename", "MCU_Appraiser.exe"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x411, 1200
+ END
+END
