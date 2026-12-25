@@ -518,9 +518,13 @@ class App(tk.Tk):
     def came_back(self, d):
         """調べた後の再起動でUSBに戻ってきた同じボードなら、調べ直さない。
         結果を引き継ぐのは、USBシリアル番号が一致して同じ個体と言い切れる時だけ"""
-        if not self.last or d.vid not in REBOOTS or d.vid != self.last[0].vid or time.time() - self.done_at > 10:
+        if not self.last or d.vid not in REBOOTS or d.vid != self.last[0].vid or time.time() - self.done_at > 12:
             return False
         o, r = self.last
+        if d.serial and r.uid and d.serial.upper() == r.uid.upper():  # RP2040などは固有番号をUSBシリアル番号にも使う
+            self.results[d.key] = r
+            self.redraw()
+            return True
         if d.drive and not o.drive and not r.ok:
             return False  # RESET 2回押しでUF2ドライブが現れた。今度は読める
         if d.serial and o.serial and d.serial != o.serial:

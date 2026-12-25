@@ -392,6 +392,69 @@ def rp(d, log, reboot=True):
         p.close()
 
 
+# ドライバなしのRP2040：RAMだけで動く確認用プログラムを送り、USBシリアル番号の文字列で結果を受け取る
+READER_TAG = "MCUA1"
+
+
+def reader_result(serial):
+    """"MCUA1" + ROM版1桁 + JEDEC ID 6桁 + 固有番号16桁"""
+    m = re.fullmatch(READER_TAG + r"([0-9A-F])([0-9A-F]{6})([0-9A-F]{16})", (serial or "").upper())
+    if not m:
+        return None
+    r = Result("RP2040", "Raspberry Pi", guide="Raspberry Pi RP2040 / RP2350", ok=True)
+    r.add("プロセッサ", "RP2040（Cortex-M0+ ×2）")
+    rom, j = int(m[1], 16), bytes.fromhex(m[2])
+    rev = {1: "B0", 2: "B1", 3: "B2"}.get(rom)
+    r.add("リビジョン", rev or f"未登録（ROM版 {rom}）", READ if rev else UNK)
+    r.add("内蔵RAM", "264 KB", SPEC)
+    if j in (b"\0\0\0", b"\xff\xff\xff"):
+        r.add("外付けフラッシュ", "応答なし（未搭載か、配線が標準と異なる）", UNK)
+    else:
+        r.add("外付けフラッシュID", jedec(j[0], f"0x{j[1]:02X}{j[2]:02X}"))
+        if 0x10 <= j[2] <= 0x1A:
+            r.add("外付けフラッシュ容量", size(1 << j[2]))
+        else:
+            r.add("外付けフラッシュ容量", "容量コード未登録", UNK)
+        if m[3] not in ("0" * 16, "F" * 16):
+            r.uid = m[3]
+            r.add("固有番号（フラッシュのID）", r.uid)
+    r.add("PSRAM", "標準では非対応", SPEC)
+    r.notes.append("ドライバを使わず、RAMだけで動く確認用プログラムで読みました。数秒後に自動で再起動します。")
+    return r
+
+
+def rp2040_reader(log, limit=15):
+    from . import usbscan
+    end = time.time() + 6
+    while True:  # 挿した直後はドライブが見えるまで少しかかる
+        ds = [x for x in usbscan.uf2_drives() if usbscan.read_info(x).get("Board-ID") == "RPI-RP2"]
+        if ds or time.time() > end:
+            break
+        time.sleep(0.4)
+    if not ds:
+        raise NoDriver("RPI-RP2ドライブが見つかりません")
+    if len(ds) > 1:
+        raise RuntimeError("同じ種類の機器が複数つながっていて区別できません。1台だけにしてください")
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "helper", "rp2040_reader.uf2"), "rb") as f:
+        prog = f.read()
+    log("確認用プログラムをRAMに送っています…")
+    try:
+        with open(os.path.join(ds[0], "reader.uf2"), "wb") as f:
+            f.write(prog)
+            f.flush()
+            os.fsync(f.fileno())
+    except OSError:
+        pass  # 受け取った直後に再起動するので、書き終わりがエラーに見えることがある
+    end = time.time() + limit
+    while time.time() < end:
+        for d in usbscan.scan():
+            r = reader_result(d.serial)
+            if r:
+                return r
+        time.sleep(0.3)
+    raise RuntimeError("確認用プログラムから応答がありませんでした。挿し直してからもう一度試してください")
+
+
 NUM_GPIOS_ROW = 0x18  # gen時に pico-sdk の otp_data.h と照合
 
 

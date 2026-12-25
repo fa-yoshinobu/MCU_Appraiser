@@ -74,12 +74,24 @@ def _rom_id(d, r):
         r.rows = [x for x in r.rows if x.label != "プロセッサ"]
         r.ok, r.chip, r.maker = True, "RP2040", "Raspberry Pi"
         r.add("プロセッサ", "RP2040（内蔵ROMのUSB IDで判定）")
-        r.add("外付けフラッシュ容量", "ドライバがないため読めません", UNK)
+        r.add("外付けフラッシュ容量", "読めませんでした", UNK)
+
+
+def _rp_boot(d, log):
+    try:
+        return proto.rp(d, log)
+    except NoDriver:
+        if d.pid != 0x0003:
+            raise
+    return proto.rp2040_reader(log)
 
 
 def _route(d, log):
     k = (d.vid, d.pid)
     G = guide
+    r = proto.reader_result(d.serial)  # 確認用プログラムが動いている間の姿
+    if r:
+        return r
     if d.vid == 0 and d.drive:
         return proto.uf2(d.drive)
     # Espressif 内蔵USB
@@ -89,7 +101,7 @@ def _route(d, log):
         return proto.esp(d.port, log)
     # Raspberry Pi
     if k in ((0x2E8A, 0x0003), (0x2E8A, 0x000F)):
-        return proto.rp(d, log)
+        return _rp_boot(d, log)
     if (d.vid == 0x2E8A and d.pid not in (0x000C, 0x0004)) or k == (0x2886, 0x0058):
         if d.port:
             log("BOOTSELモードへ切り替えています…")
@@ -98,7 +110,7 @@ def _route(d, log):
             n = _wait(lambda x: (x.vid, x.pid) in ((0x2E8A, 3), (0x2E8A, 0xF)) and x.key not in before, 6)
             if n:
                 try:
-                    r = proto.rp(n, log)
+                    r = _rp_boot(n, log)
                 except NoDriver:
                     r = _usb_only(n, "BOOTSELモードに切り替わりましたが、ドライバの都合で中を読めませんでした。挿し直すと元のプログラムに戻ります。", G.RP)
                     _rom_id(n, r)

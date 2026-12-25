@@ -31,3 +31,13 @@ Their license texts are in the `licenses` folder of this repository as well.
 | ch32-rs/ch32-data | MIT OR Apache-2.0 | WCH device IDs |
 | shumatech/BOSSA | BSD-3-Clause | SAM D device IDs |
 | microsoft/uf2 | MIT | UF2 family IDs |
+
+## Built into `app/helper/rp2040_reader.uf2`
+
+Source is in `helper/rp2040`. It is a small RAM-only program sent to an RP2040 when no USB driver is available.
+
+| Source | License |
+|---|---|
+| Raspberry Pi Pico SDK | BSD-3-Clause |
+| TinyUSB | MIT |
+| Newlib and the GCC runtime library | BSD-style / GPL-3.0 with the GCC Runtime Library Exception |

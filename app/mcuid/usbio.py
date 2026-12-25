@@ -1,4 +1,6 @@
 """pyusb の共通処理"""
+import errno
+
 import usb.core
 import usb.util
 
@@ -36,6 +38,14 @@ def open_dev(vid, pid, serial=""):
                 pass
     if len(c) > 1:
         raise RuntimeError("同じ種類の機器が複数つながっていて区別できません。1台だけにしてください")
+    try:
+        c[0].get_active_configuration()  # 使えるドライバがないと、Windowsではここで「Entity not found」になる
+    except NotImplementedError as e:
+        raise NoDriver(str(e)) from e
+    except usb.core.USBError as e:
+        if e.errno in (errno.ENOENT, errno.EACCES):
+            raise NoDriver(str(e)) from e
+        raise
     return c[0]
 
 

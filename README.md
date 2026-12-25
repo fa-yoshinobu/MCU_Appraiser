@@ -22,6 +22,9 @@ USBでつないだマイコンボードの、チップの種類・固有番号�
 - 読めないものは推測せず「不明」と表示します。 *What cannot be read is shown as Unknown, never guessed.*
 - フラッシュの書き換え・消去・保護解除はしません。 *It never writes, erases or unprotects flash.*
 
+- RP2040では、RAMだけで動く小さな確認用プログラムを送ってフラッシュ容量を調べることがあります（ソースは `helper/rp2040`）。
+  *On an RP2040 the app may send a small RAM-only program to find the flash size. Its source is in `helper/rp2040`.*
+
 ## 対象 / Supported
 
 | メーカー / Maker | チップ / Chips | つなぎ方 / How to connect |
