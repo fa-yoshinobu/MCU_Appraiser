@@ -12,14 +12,14 @@ USBでつないだマイコンボードの、チップの種類・固有番号�
 
 ## ダウンロード / Download
 
-Windows 10 / 11（64ビット、x64）向けです。以下のリンクは標準形式の初回リリース公開後に利用できます。
+Windows 10 / 11（64ビット、x64）向けの最新版です。
 
 - [Windows x64 ZIP](https://github.com/fa-yoshinobu/MCU_Appraiser/releases/latest/download/MCU_Appraiser-win-x64.zip)
 - [SHA-256 チェックサム](https://github.com/fa-yoshinobu/MCU_Appraiser/releases/latest/download/MCU_Appraiser-win-x64.zip.sha256)
 
 ZIPを「すべて展開」し、`MCU_Appraiser` フォルダー内の `MCU_Appraiser.exe` を開いてください。Python 3.12 と Tcl/Tk は同梱されています。USBボードを接続し、アプリの「つなぎ方」で対象チップの手順を確認してください。
 
-*The links become available with the first release in this format. On Windows 10 or 11 (x64), extract the entire ZIP, then run `MCU_Appraiser.exe` inside the `MCU_Appraiser` folder. Python 3.12 and Tcl/Tk are bundled. Connect a USB board and follow the in-app How to connect guide for its chip family.*
+*On Windows 10 or 11 (x64), extract the entire ZIP, then run `MCU_Appraiser.exe` inside the `MCU_Appraiser` folder. Python 3.12 and Tcl/Tk are bundled. Connect a USB board and follow the in-app How to connect guide for its chip family.*
 
 ## 方針 / Principles
 
