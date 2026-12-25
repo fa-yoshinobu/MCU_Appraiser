@@ -1,3 +1,3 @@
-VERSION = "0.9.0"
+VERSION = "0.1"
 URL = "https://github.com/fa-yoshinobu/MCU_Appraiser"
 AUTHOR = "fa-yoshinobu"

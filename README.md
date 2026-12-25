@@ -5,10 +5,15 @@ USBでつないだマイコンボードの、チップの種類・固有番号�
 
 *A Windows app that identifies the chip on a USB-connected microcontroller board: type, unique ID, revision and memory sizes. Made for boards that look alike or carry no markings. Switchable between Japanese and English.*
 
-> v0.9.0 は、エミュレーターと模擬デバイスで確認した版です。実機での確認はこれからです。
-> *v0.9.0 has been checked with an emulator and simulated devices. It has not been checked on real boards yet.*
+> v0.1 は、エミュレーターと模擬デバイスで確認した版です。実機での確認はこれからです。
+> *v0.1 has been checked with an emulator and simulated devices. It has not been checked on real boards yet.*
 
 ![MCU鑑定の画面 / Screenshot](docs/screenshot.png)
+
+## ダウンロード / Download
+
+[Releases](https://github.com/fa-yoshinobu/MCU_Appraiser/releases) から `MCU_Appraiser.zip` を取得し、「すべて展開」してから `MCU_Appraiser.exe` を開いてください。Pythonのインストールは不要です。
+*Get `MCU_Appraiser.zip` from [Releases](https://github.com/fa-yoshinobu/MCU_Appraiser/releases), choose Extract All, then open `MCU_Appraiser.exe`. Python does not need to be installed.*
 
 ## 方針 / Principles
 
