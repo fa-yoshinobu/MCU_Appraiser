@@ -1,7 +1,7 @@
 # Third-party notices / 第三者のソフトウェアとデータ
 
 MCU Appraiser's own code is under the MIT License (see LICENSE).
-The items below keep their own licenses. Full texts are in the `licenses` folder of the Windows package.
+The items below keep their own licenses. License texts are in `licenses`, the bundled Python runtime, and package metadata under `python/Lib/site-packages`.
 
 MCU鑑定の自作部分は MIT ライセンスです。以下にはそれぞれのライセンスが適用されます。
 
@@ -9,14 +9,14 @@ MCU鑑定の自作部分は MIT ライセンスです。以下にはそれぞれ
 
 | Component | License | How it is used |
 |---|---|---|
-| esptool | GPL-2.0-or-later | Run as a separate process by `app/esp_worker.py`. Its complete Python source is in `python/Lib/site-packages/esptool` |
+| esptool | GPL-2.0-or-later | Run as a separate process by `app/esp_worker.py`. The installed Python source is in `python/Lib/site-packages/esptool`. The source distribution is available from [esptool 5.7.0](https://pypi.org/project/esptool/5.7.0/#files) |
 | pyOCD | Apache-2.0 | Library |
 | Python, Tcl/Tk | PSF-2.0, Tcl/Tk license | Runtime |
 | pyserial, pyusb | BSD-3-Clause | Libraries |
-| libusb (libusb-package) | LGPL-2.1 (wrapper Apache-2.0) | Separate DLL |
+| libusb (libusb-package) | LGPL-2.1-or-later (wrapper Apache-2.0) | Separate DLL. See the [libusb source](https://github.com/libusb/libusb/releases) and [wheel build sources](https://github.com/pyocd/libusb-package/releases) |
 | hidapi | See its license file | Library |
 
-Other Python packages installed as dependencies are listed in `licenses` as well.
+Other Python dependencies and their versions are listed in the installed `*.dist-info` package metadata.
 
 ## Data and code used in `app/mcuid`
 

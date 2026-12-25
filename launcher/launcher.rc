@@ -12,8 +12,8 @@ BEGIN
   BEGIN
    VALUE "FileDescription", "MCU Appraiser"
    VALUE "ProductName", "MCU Appraiser"
-   VALUE "FileVersion", "0.1"
-   VALUE "ProductVersion", "0.1"
+   VALUE "FileVersion", "0.1.0"
+   VALUE "ProductVersion", "0.1.0"
    VALUE "CompanyName", "fa-yoshinobu"
    VALUE "LegalCopyright", "Copyright (c) 2026 fa-yoshinobu - MIT License"
    VALUE "OriginalFilename", "MCU_Appraiser.exe"

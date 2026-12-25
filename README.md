@@ -12,8 +12,14 @@ USBでつないだマイコンボードの、チップの種類・固有番号�
 
 ## ダウンロード / Download
 
-[Releases](https://github.com/fa-yoshinobu/MCU_Appraiser/releases) から `MCU_Appraiser.zip` を取得し、「すべて展開」してから `MCU_Appraiser.exe` を開いてください。Pythonのインストールは不要です。
-*Get `MCU_Appraiser.zip` from [Releases](https://github.com/fa-yoshinobu/MCU_Appraiser/releases), choose Extract All, then open `MCU_Appraiser.exe`. Python does not need to be installed.*
+Windows 10 / 11（64ビット、x64）向けです。以下のリンクは標準形式の初回リリース公開後に利用できます。
+
+- [Windows x64 ZIP](https://github.com/fa-yoshinobu/MCU_Appraiser/releases/latest/download/MCU_Appraiser-win-x64.zip)
+- [SHA-256 チェックサム](https://github.com/fa-yoshinobu/MCU_Appraiser/releases/latest/download/MCU_Appraiser-win-x64.zip.sha256)
+
+ZIPを「すべて展開」し、`MCU_Appraiser` フォルダー内の `MCU_Appraiser.exe` を開いてください。Python 3.12 と Tcl/Tk は同梱されています。USBボードを接続し、アプリの「つなぎ方」で対象チップの手順を確認してください。
+
+*The links become available with the first release in this format. On Windows 10 or 11 (x64), extract the entire ZIP, then run `MCU_Appraiser.exe` inside the `MCU_Appraiser` folder. Python 3.12 and Tcl/Tk are bundled. Connect a USB board and follow the in-app How to connect guide for its chip family.*
 
 ## 方針 / Principles
 
@@ -48,6 +54,28 @@ Python 3.12 (Windows)
 pip install -r requirements.txt
 python app/app.py
 ```
+
+## 配布用ビルド / Build a release package
+
+Windows x64 の Python 3.12（pip、Tcl/Tk 付き）と MinGW-w64 の `gcc`、`windres` を PATH に追加し、リポジトリのルートで実行します。
+
+*Run from the repository root with Windows x64 Python 3.12 (including pip and Tcl/Tk), MinGW-w64 `gcc` and `windres` on PATH.*
+
+```powershell
+python .github/scripts/release_assets.py
+```
+
+- `artifacts/release/MCU_Appraiser.exe` — 同じフォルダー内に依存ファイルを配置します。 / Dependencies are placed alongside the executable.
+- `artifacts/release/MCU_Appraiser-win-x64.zip`
+- `artifacts/release/MCU_Appraiser-win-x64.zip.sha256`
+
+タグ付き配布の準備と検査については [launcher/README.md](launcher/README.md) を参照してください。
+*See [launcher/README.md](launcher/README.md) for tagged releases and scans.*
+
+## 変更履歴と作業項目 / Changelog and tasks
+
+- [CHANGELOG.md](CHANGELOG.md)
+- [TODO.md](TODO.md)
 
 ## ライセンス / License
 

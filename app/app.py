@@ -720,7 +720,7 @@ def selftest(out):
             ok.append(f"OK {n}: {fn()!r}"[:200])
         except Exception as e:
             ok.append(f"NG {n}: {type(e).__name__} {e}")
-    p = subprocess.run([sys.executable, "-I", "-c", "import esptool.cmds"], stdin=subprocess.DEVNULL, capture_output=True)
+    p = subprocess.run([sys.executable, "-I", "-B", "-c", "import esptool.cmds"], stdin=subprocess.DEVNULL, capture_output=True)
     ok.append(("OK" if p.returncode == 0 else "NG") + " esptool (別プロセス)")
     with open(out, "w", encoding="utf-8") as f:
         f.write("\n".join(ok))
