@@ -86,7 +86,7 @@ class History:
         pick = lambda *k: next((x.value for x in r.rows if any(s in x.label for s in k) and x.kind != UNK), "")
         self.items[r.uid] = {"chip": r.chip, "maker": r.maker, "uid": r.uid, "flash": pick("フラッシュ容量", "内蔵フラッシュ", "RRAM"),
                              "ram": pick("内蔵RAM"), "memo": old.get("memo", ""), "last": time.strftime("%Y-%m-%d %H:%M"),
-                             "rows": [[x.label, x.value, x.kind] for x in r.rows]}
+                             "rows": [[x.label, x.value, x.kind] for x in r.rows], "notes": list(r.notes)}
         self.save()
         return old
 
@@ -356,19 +356,79 @@ class App(tk.Tk):
 
     def build_hist(self):
         p, f = self.px, self.t_his
-        ttk.Label(f, text=tr("固有番号を読めたボードを記録します。同じボードを挿すと、付けたメモが表示されます。"), style="PSub.TLabel",
+        ttk.Label(f, text=tr("固有番号を読めたボードを記録します。ダブルクリックすると、鑑定した時の内容を見られます。"), style="PSub.TLabel",
                   wraplength=p(560), justify="left").pack(anchor="w", pady=(0, p(10)))
         bar = ttk.Frame(f, style="P.TFrame")
         bar.pack(side="bottom", fill="x", pady=(p(12), 0))
+        ttk.Button(bar, text=tr("詳細を見る"), command=self.detail).pack(side="left", padx=(0, p(8)))
         ttk.Button(bar, text=tr("CSVに保存"), command=self.csv).pack(side="left")
         ttk.Button(bar, text=tr("選んだ1件を消す"), command=self.forget).pack(side="left", padx=p(8))
         self.ht = self.tree(f, (("memo", "メモ", 160), ("chip", "チップ", 125), ("flash", "フラッシュ", 75), ("uid", "固有番号", 140), ("last", "最後に鑑定した日時", 125)), "uid")
+        self.ht.bind("<Double-1>", lambda e: self.ht.identify_row(e.y) and self.detail(self.ht.identify_row(e.y)))
+        self.ht.bind("<Return>", lambda e: self.detail())
         self.fill_hist()
 
     def fill_hist(self):
         self.ht.delete(*self.ht.get_children())
         for u, h in sorted(self.hist.items.items(), key=lambda x: x[1].get("last", ""), reverse=True):
             self.ht.insert("", "end", iid=u, values=[h.get("memo", "")] + [tr(h.get(c, "")) for c in ("chip", "flash", "uid", "last")])
+
+    def center(self, w):
+        w.update_idletasks()
+        w.geometry(f"+{max(0, self.winfo_rootx() + (self.winfo_width() - w.winfo_reqwidth()) // 2)}+{max(0, self.winfo_rooty() + (self.winfo_height() - w.winfo_reqheight()) // 3)}")
+        w.deiconify()
+        self.dark_title(w)
+        w.grab_set()
+
+    def detail(self, uid=None):
+        """履歴の1件について、最後に鑑定した時の内容を別の窓で見せる"""
+        uid = uid or next(iter(self.ht.selection()), None)
+        h = self.hist.items.get(uid)
+        if not h:
+            self.say("履歴から1件選んでください")
+            return
+        p = self.px
+        w = self.detail_win = tk.Toplevel(self, bg=PANEL)
+        w.withdraw()
+        w.title(tr("履歴の詳細"))
+        w.transient(self)
+        w.minsize(p(560), p(360))
+        f = ttk.Frame(w, style="P.TFrame", padding=p(20))
+        f.pack(fill="both", expand=True)
+        ttk.Label(f, text=tr(h.get("chip", "")), style="P.TLabel", font=self.f["h"]).pack(anchor="w")
+        ttk.Label(f, text="   ".join(x for x in (tr(h.get("maker", "")), tr(f"{h.get('last', '')} に鑑定した内容")) if x), style="PSub.TLabel").pack(anchor="w", pady=(p(2), p(10)))
+        rows, notes = h.get("rows") or [], h.get("notes") or []
+        bar = ttk.Frame(f, style="P.TFrame")
+        bar.pack(side="bottom", fill="x", pady=(p(12), 0))
+        stat = ttk.Label(f, text="", style="PSub.TLabel")
+        stat.pack(side="bottom", anchor="w", pady=(p(8), 0))
+        if notes:
+            ttk.Label(f, text="\n".join(tr(n) for n in notes), style="P.TLabel", wraplength=p(620), justify="left").pack(anchor="w", pady=(0, p(10)))
+        t = self.tree(f, (("k", "項目", 200), ("v", "値", 330), ("s", "根拠", 100)), "v")
+        t.configure(height=min(16, max(6, len(rows))))
+        for kind, c in COL.items():
+            t.tag_configure(kind, foreground=c)
+        for a, b, k in rows:
+            t.insert("", "end", values=(tr(a), tr(b), tr(k)), tags=(k,))
+
+        def save(_=None):
+            self.set_memo(uid, memo.get().strip())
+            stat.configure(text=tr("メモを保存しました"))
+
+        def copy():
+            self.to_clip(tr(h.get("chip", "")), rows, notes)
+            stat.configure(text=tr("結果をコピーしました"))
+        ttk.Button(bar, text=tr("閉じる"), style="A.TButton", command=w.destroy).pack(side="right", padx=(p(8), 0))
+        ttk.Button(bar, text=tr("結果をコピー"), command=copy).pack(side="right", padx=(p(8), 0))
+        ttk.Button(bar, text=tr("メモを保存"), command=save).pack(side="right", padx=(p(8), 0))
+        ttk.Label(bar, text=tr("メモ"), style="P.TLabel").pack(side="left")
+        memo = self.detail_memo = ttk.Entry(bar, width=16, font=self.f["n"])
+        memo.insert(0, h.get("memo", ""))
+        memo.pack(side="left", padx=(p(8), 0), fill="x", expand=True)
+        memo.bind("<Return>", save)
+        w.bind("<Escape>", lambda e: w.destroy())
+        self.center(w)
+        t.focus_set()
 
     def about(self):
         p = self.px
@@ -397,12 +457,8 @@ class App(tk.Tk):
         close = ttk.Button(b, text=tr("閉じる"), style="A.TButton", command=w.destroy)
         close.pack(side="left")
         w.bind("<Escape>", lambda e: w.destroy())
-        w.update_idletasks()
-        w.geometry(f"+{self.winfo_rootx() + (self.winfo_width() - w.winfo_reqwidth()) // 2}+{self.winfo_rooty() + (self.winfo_height() - w.winfo_reqheight()) // 3}")
-        w.deiconify()
-        self.dark_title(w)
+        self.center(w)
         close.focus_set()
-        w.grab_set()
         self.about_win = w
 
     def licenses(self):
@@ -597,19 +653,30 @@ class App(tk.Tk):
             x.configure(wraplength=w)
 
     # ── 操作 ──
+    def set_memo(self, uid, s):
+        self.hist.items[uid]["memo"] = s
+        self.hist.save()
+        sel = self.ht.selection()
+        self.fill_hist()
+        self.ht.selection_set([x for x in sel if self.ht.exists(x)])
+        if self.cur and self.cur.uid == uid and self.memo.get().strip() != s:  # 結果画面に出ている同じボードのメモも合わせる
+            self.memo.delete(0, "end")
+            self.memo.insert(0, s)
+
     def save_memo(self):
         if self.cur and self.cur.uid in self.hist.items:
-            self.hist.items[self.cur.uid]["memo"] = self.memo.get().strip()
-            self.hist.save()
-            self.fill_hist()
+            self.set_memo(self.cur.uid, self.memo.get().strip())
             self.say("メモを保存しました")
+
+    def to_clip(self, chip, rows, notes):
+        s = [f"{tr(NAME)} v{VERSION}", chip] + [f"{tr(a)}: {tr(b)} [{tr(k)}]" for a, b, k in rows] + [tr(n) for n in notes]
+        self.clipboard_clear()
+        self.clipboard_append("\n".join(s))
 
     def copy(self):
         if self.cur:
             r = self.cur
-            s = [f"{tr(NAME)} v{VERSION}", tr(r.chip if r.ok else "特定できず")] + [f"{tr(x.label)}: {tr(x.value)} [{tr(x.kind)}]" for x in r.rows] + [tr(n) for n in r.notes]
-            self.clipboard_clear()
-            self.clipboard_append("\n".join(s))
+            self.to_clip(tr(r.chip if r.ok else "特定できず"), [(x.label, x.value, x.kind) for x in r.rows], r.notes)
             self.say("結果をコピーしました")
 
     def csv(self):
