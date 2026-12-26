@@ -5,9 +5,6 @@ USBでつないだマイコンボードの、チップの種類・固有番号�
 
 *A Windows app that identifies the chip on a USB-connected microcontroller board: type, unique ID, revision and memory sizes. Made for boards that look alike or carry no markings. Switchable between Japanese and English.*
 
-> **実機で読み取りを確認したチップ（v0.1）**：ESP32-C3、ESP32-S3、RP2040。それ以外は、エミュレーターか模擬デバイスだけで確認しています。
-> ***Read successfully on real boards (v0.1):** ESP32-C3, ESP32-S3 and RP2040. Everything else has been checked only with an emulator or simulated devices.*
-
 ![MCU鑑定の画面 / Screenshot](docs/screenshot.png)
 
 ## ダウンロード / Download
