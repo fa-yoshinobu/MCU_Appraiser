@@ -12,7 +12,7 @@ import serial
 import usb.core
 import usb.util
 
-from . import data
+from . import data, trace, winhub
 from .flashid import jedec
 from .model import Result, Row, READ, SPEC, SELF, UNK, size
 from .usbio import NoDriver, claim, open_dev
@@ -38,6 +38,8 @@ def esp(port, log, attempts=4, limit=90):
                 continue
             if "log" in m:
                 log(m["log"])
+            elif "raw" in m:
+                trace.add("esp", m["raw"])
             elif "error" in m:
                 raise RuntimeError(m["error"])
             elif "result" in m:
@@ -92,7 +94,7 @@ def avr_serial(port, log):
     """Uno/Nano系(STK500v1)とMega系(STK500v2)。AVRでなければ None"""
     for baud in (115200, 57600):
         log(f"Arduino(AVR)として接続を試しています…（{baud}bps）")
-        with serial.Serial(port, baud, timeout=0.25, write_timeout=1) as s:
+        with trace.port(serial.Serial(port, baud, timeout=0.25, write_timeout=1), b"\x14\x1b") as s:  # STK500v1 / v2 の返事の先頭
             _reset_pulse(s)
             time.sleep(0.25)
             s.reset_input_buffer()
@@ -164,7 +166,7 @@ def touch1200(port):
 
 
 def avr109(port):
-    with serial.Serial(port, 57600, timeout=1, write_timeout=1) as s:
+    with trace.port(serial.Serial(port, 57600, timeout=1, write_timeout=1)) as s:
         s.write(b"S")
         idn = s.read(7)
         s.write(b"s")
@@ -196,7 +198,7 @@ def micronucleus(d):
 
 # ───────── SAMD (SAM-BA) ─────────
 def samd(port):
-    with serial.Serial(port, 115200, timeout=1, write_timeout=1) as s:
+    with trace.port(serial.Serial(port, 115200, timeout=1, write_timeout=1)) as s:
         s.reset_input_buffer()
         s.write(b"N#")
         s.read(2)
@@ -297,6 +299,10 @@ class Picoboot:
         return r
 
     def read(self, a, n):
+        if 0x10000000 <= a < 0x20000000:  # フラッシュ＝利用者のプログラム
+            trace.add("flash", f"{a:08X}+{n}")
+            with trace.hidden():
+                return self.cmd(0x84, struct.pack("<II", a, n), n)
         return self.cmd(0x84, struct.pack("<II", a, n), n)
 
     def close(self):
@@ -316,7 +322,45 @@ def flash_guess(p):
     return n * 2
 
 
-def rp(d, log, reboot=True):
+def rp(d, log):
+    r, empty = _rp_read(d, log)
+    if not r.chip.startswith("RP2350"):
+        return r
+    # 中身の折り返しから測る方法は、空だと測れず、同じ内容が2か所にあると小さく間違える。
+    # RAMだけで動く確認用プログラムにフラッシュのIDを聞くほうが確かなので、そちらを優先する
+    x = None
+    try:
+        x = ram_reader("RP2350", log)
+    except (NoDriver, RuntimeError, OSError) as e:
+        trace.error(e)
+        _rp2350_restart(d)
+    if x and x.uid.upper() == r.uid.upper():  # 同じチップと言い切れる時だけ使う
+        i = next(i for i, v in enumerate(r.rows) if "フラッシュ容量" in v.label)
+        r.rows[i:i + 1] = [v for v in x.rows if "フラッシュ" in v.label]
+        r.notes.append("フラッシュが空なので、再起動するとBOOTSELモードに戻ります。" if empty else
+                       "フラッシュのIDは、RAMだけで動く確認用プログラムで読みました。数秒後に自動で再起動します。")
+    elif not empty:
+        r.notes.append("フラッシュのIDを読めなかったため、容量は中身の折り返し位置から判定しました。実際より小さく出る場合があります。")
+    return r
+
+
+def _rp2350_restart(d):
+    """確認用プログラムを使えなかった時に、元のプログラムへ戻す"""
+    try:
+        p = Picoboot(d)
+    except (NoDriver, RuntimeError, usb.core.USBError):
+        return
+    try:
+        p.cmd(0x0A, struct.pack("<IIII", 0x100, 300, 0, 0))
+    except usb.core.USBError:
+        pass
+    finally:
+        p.close()
+
+
+def _rp_read(d, log):
+    """→ (結果, フラッシュが空で容量を測れなかったか)"""
+    empty = False
     r = Result(maker="Raspberry Pi", guide="Raspberry Pi RP2040 / RP2350")
     is2040 = d.pid == 0x0003 and d.vid == 0x2E8A
     log("BOOTSELモードのチップを読んでいます…")
@@ -374,30 +418,31 @@ def rp(d, log, reboot=True):
             if g:
                 r.add("外付けフラッシュ容量" if is2040 else "フラッシュ容量（QSPI）", size(g) + ("以上" if g >= 16 << 20 else ""))
             else:
+                empty = True
                 r.add("外付けフラッシュ容量" if is2040 else "フラッシュ容量（QSPI）", "中身が空のため測れません", UNK)
         if is2040:
             r.add("PSRAM", "標準では非対応", SPEC)
         else:
             r.add("PSRAM（外付け）", "BOOTSELモードでは有無を確認できません", UNK)
-        if reboot:
+        if is2040:
             try:
-                if is2040:
-                    p.cmd(0x02, struct.pack("<III", 0, 0, 300))
-                else:
-                    p.cmd(0x0A, struct.pack("<IIII", 0x100, 300, 0, 0))
+                p.cmd(0x02, struct.pack("<III", 0, 0, 300))
             except usb.core.USBError:
                 pass
-        return r
+        return r, empty
     finally:
         p.close()
 
 
-# ドライバなしのRP2040：RAMだけで動く確認用プログラムを送り、USBシリアル番号の文字列で結果を受け取る
+# ドライバなしのRP2040と、RP2350：RAMだけで動く確認用プログラムを送り、USBシリアル番号の文字列で結果を受け取る
 READER_TAG = "MCUA1"
 
 
 def reader_result(serial):
-    """"MCUA1" + ROM版1桁 + JEDEC ID 6桁 + 固有番号16桁"""
+    """"MCUA1"(RP2040) / "MCUB1"(RP2350) + ROM版1桁 + JEDEC ID 6桁 + 固有番号16桁"""
+    m = re.fullmatch("MCUB1([0-9A-F])([0-9A-F]{6})([0-9A-F]{16})", (serial or "").upper())
+    if m:
+        return _reader_2350(int(m[1], 16), bytes.fromhex(m[2]), m[3])
     m = re.fullmatch(READER_TAG + r"([0-9A-F])([0-9A-F]{6})([0-9A-F]{16})", (serial or "").upper())
     if not m:
         return None
@@ -423,19 +468,42 @@ def reader_result(serial):
     return r
 
 
+def _reader_2350(rom, j, uid):
+    r = Result("RP2350", "Raspberry Pi", guide="Raspberry Pi RP2040 / RP2350", ok=True, uid=uid)
+    r.add("プロセッサ", "RP2350（Cortex-M33 ×2 / RISC-V ×2）")
+    r.add("固有番号（チップID）", uid)
+    rev = {2: "A2", 3: "A3", 4: "A4"}.get(rom)
+    r.add("リビジョン", rev or f"未登録（ROM版 {rom}）", READ if rev else UNK)
+    r.add("内蔵RAM", "520 KB", SPEC)
+    if j in (b"\0\0\0", b"\xff\xff\xff"):
+        r.add("フラッシュ（QSPI）", "応答なし（未搭載か、配線が標準と異なる）", UNK)
+    else:
+        r.add("フラッシュID", jedec(j[0], f"0x{j[1]:02X}{j[2]:02X}"))
+        known = 0x10 <= j[2] <= 0x1A
+        r.add("フラッシュ容量（QSPI）", size(1 << j[2]) if known else "容量コード未登録", READ if known else UNK)
+    r.notes.append("フラッシュのIDは、RAMだけで動く確認用プログラムで読みました。数秒後に自動で再起動します。")
+    return r
+
+
 def rp2040_reader(log, limit=15):
+    return ram_reader("RPI-RP2", log, limit)
+
+
+def ram_reader(board, log, limit=15):
+    """board は書き込み用ドライブが名乗る Board-ID"""
     from . import usbscan
     end = time.time() + 6
     while True:  # 挿した直後はドライブが見えるまで少しかかる
-        ds = [x for x in usbscan.uf2_drives() if usbscan.read_info(x).get("Board-ID") == "RPI-RP2"]
+        ds = [x for x in usbscan.uf2_drives() if usbscan.read_info(x).get("Board-ID") == board]
         if ds or time.time() > end:
             break
         time.sleep(0.4)
     if not ds:
-        raise NoDriver("RPI-RP2ドライブが見つかりません")
+        raise NoDriver(f"{board}ドライブが見つかりません")
     if len(ds) > 1:
         raise RuntimeError("同じ種類の機器が複数つながっていて区別できません。1台だけにしてください")
-    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "helper", "rp2040_reader.uf2"), "rb") as f:
+    trace.add("ram program", board)
+    with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "helper", {"RPI-RP2": "rp2040", "RP2350": "rp2350"}[board] + "_reader.uf2"), "rb") as f:
         prog = f.read()
     log("確認用プログラムをRAMに送っています…")
     try:
@@ -450,6 +518,7 @@ def rp2040_reader(log, limit=15):
         for d in usbscan.scan():
             r = reader_result(d.serial)
             if r:
+                trace.add("ram program reply", d.serial)
                 return r
         time.sleep(0.3)
     raise RuntimeError("確認用プログラムから応答がありませんでした。挿し直してからもう一度試してください")
@@ -471,7 +540,7 @@ class Dfu:
                 self.alts.append(i)
         if not self.alts:
             raise RuntimeError("DFUの窓口が見つかりません")
-        self.i = self.alts[0].bInterfaceNumber
+        self.i, self.alt = self.alts[0].bInterfaceNumber, 0
         claim(self.dev, self.i)
         self.names = []
         for a in self.alts:
@@ -514,19 +583,35 @@ class Dfu:
                 pass
             return None
 
+    def read_any(self, addr, n):
+        """標準の窓口で読めなければ、OTP用の窓口に切り替えてもう一度だけ読む"""
+        b = self.read(addr, n)
+        otp = [a.bAlternateSetting for a, s in zip(self.alts, self.names) if "OTP" in s]
+        if b or not otp:
+            return b
+        try:
+            self.dev.set_interface_altsetting(self.i, otp[0])
+            b = self.read(addr, n)
+            self.dev.set_interface_altsetting(self.i, self.alts[0].bAlternateSetting)
+        except usb.core.USBError:
+            pass
+        return b
+
     def close(self):
         usb.util.dispose_resources(self.dev)
 
 
 def parse_map(s):
-    """'@Internal Flash  /0x08000000/04*016Kg,01*064Kg' → (名前, 番地, バイト数)"""
-    m = re.match(r"@([^/]+?)\s*/0x([0-9A-Fa-f]+)/(.+)$", s)
-    if not m:
-        return None
-    n = 0
-    for c, z, u in re.findall(r"(\d+)\*(\d+)([ KMB])", m[3].split("/")[0]):
-        n += int(c) * int(z) * {"K": 1024, "M": 1 << 20}.get(u, 1)
-    return m[1], int(m[2], 16), n
+    """'@Internal Flash  /0x08000000/04*016Kg,01*064Kg' → [(名前, 番地, バイト数)…]。番地は複数並ぶことがある"""
+    m = re.match(r"@([^/]+?)\s*(/0x.+)$", s)
+    out = []
+    for a, body in re.findall(r"/0x([0-9A-Fa-f]+)\s*/([^/]+)", m[2]) if m else []:
+        n = 0
+        for c, z, u in re.findall(r"(\d+)\*(\d+)([ KMB])", body):
+            n += int(c) * int(z) * {"K": 1024, "M": 1 << 20}.get(u, 1)
+        if n:
+            out.append((m[1], int(a, 16), n))
+    return out
 
 
 def stm32_from(rd, r):
@@ -550,7 +635,7 @@ def stm32_from(rd, r):
         r.add("プロセッサ", name + " 系")
         r.add("デバイスID", f"0x{did:03X}")
         r.add("リビジョンID", f"0x{v >> 16:04X}")
-        r.add("内蔵フラッシュ", f"{fk} KB")
+        r.add("内蔵フラッシュ", size(fk * 1024))
         r.add("内蔵RAM", f"シリーズの代表値 {size(ram)}（型番で異なる場合あり）", SPEC)
         ub = rd(data.STM32_UID.get(freg, 0), 12) if freg in data.STM32_UID else None
         if ub and ub not in (b"\xff" * 12, b"\0" * 12):
@@ -560,33 +645,104 @@ def stm32_from(rd, r):
     return False
 
 
+DFU_FAMILY = {0x0483: ("STMicroelectronics", "STM32または互換品"), 0x28E9: ("GigaDevice", "GD32"), 0x2E3C: ("Artery", "AT32")}
+
+
+def _is_main_flash(m):
+    return "flash" in m[0].lower() and 0x08000000 <= m[1] < 0x09000000
+
+
+def _flash_total(names):
+    """申告された内蔵フラッシュの合計。同じ番地が重ねて申告されたときは二重に数えない。大きさが食い違えば None"""
+    got = {}
+    for m in (m for n in names for m in parse_map(n)):
+        if _is_main_flash(m) and got.setdefault(m[1], m[2]) != m[2]:
+            return None
+    return sum(got.values())
+
+
+def h5_direct(rd, r):
+    """STM32H5の容量欄と固有番号（番地はCMSISのFLASHSIZE_BASE / UID_BASE）。読めて、値がありえる時だけ採用する"""
+    b = rd(0x08FFF80C, 4)
+    k = struct.unpack("<H", b[:2])[0] if b else 0
+    if k not in (128, 256, 512, 1024, 2048, 4096):
+        return False
+    r.add("内蔵フラッシュ", size(k * 1024))
+    u = rd(0x08FFF800, 12)
+    if u and u not in (b"\xff" * 12, b"\0" * 12):
+        r.uid = u.hex().upper()
+        r.add("固有番号（UID）", r.uid)
+    return True
+
+
+def dfu_result(d, names, bcd, rd=None, others=None, rd_h5=None):
+    """rd がなければ、ブートローダーが名乗っている内容だけで結果を作る。others は別の方法で読んだ同じ申告"""
+    maker, fam = DFU_FAMILY.get(d.vid, ("", ""))
+    r = Result(maker=maker, guide="STM32（ST）と互換品")
+    found = stm32_from(rd, r) if rd and d.vid == 0x0483 else False
+    maps = [m for n in names for m in parse_map(n)]
+    direct = False
+    if not found:
+        at = {m[1] for m in maps}
+        if d.vid == 0x0483 and {0x08FFF000, 0x40022050} <= at:
+            # OTPとオプションバイトがこの組み合わせになるのは、ST公式のCMSIS定義ではSTM32H5だけ（C5はOTP、H7A3/H7RSはFLASHの番地が違う）
+            r.ok, r.chip = True, "STM32H5 系"
+            r.add("プロセッサ", r.chip, SELF)
+            r.add("型番", "このチップのDFUからは読み出せません" if rd else "ドライバなしでは読み出せません", UNK)
+            r.notes.append("シリーズ名は、ブートローダーが申告したメモリの番地をST公式の定義と照らし合わせて判定しました。")
+            direct = bool(rd) and h5_direct(rd_h5 or rd, r)
+        elif fam:
+            r.ok, r.chip = True, fam + "（シリーズは特定できず）"
+            r.add("プロセッサ", r.chip)
+            r.add("シリーズ・型番", "このチップのDFUからは読み出せません" if rd else "ドライバなしでは読み出せません", UNK)
+        flash = _flash_total(names)
+        other = _flash_total(others) if others else flash
+        raw = list(dict.fromkeys(n for n in [*names, *(others or [])] if any(map(_is_main_flash, parse_map(n)))))
+        if not rd:
+            # 実機（STM32H562RG、1 MB）で、この経路だけ2 MBになった例がある。確かめられない値は容量として出さない
+            if raw:
+                r.add("内蔵フラッシュ（DFU申告）", "ドライバなしでは確かめられません", UNK)
+        elif flash is None or other != flash:
+            if not direct:
+                r.add("内蔵フラッシュ（DFU申告）", "申告が読むたびに食い違うため判断できません", UNK)
+        elif flash and not direct:
+            r.add("内蔵フラッシュ（DFU申告）", size(flash), SELF)
+        for n in raw:
+            r.add("フラッシュの申告（原文）", n, SELF)
+        if rd and flash and other == flash and not direct:
+            r.notes.append("内蔵フラッシュの値はブートローダーの申告です。シリーズ共通の値を返すチップがあり、実際の容量と違う場合があります。")
+    if d.serial:
+        r.uid = r.uid or d.serial
+        r.add("USBシリアル番号", d.serial)
+    r.add("ブートローダーの版", f"0x{bcd:04X}")
+    for m in maps:
+        if not _is_main_flash(m):
+            r.add("メモリ領域（DFU申告）", f"{m[0]}：0x{m[1]:08X}, {size(m[2])}", SELF)
+    r.add("外付けメモリ", "USB経由では有無を確認できません", UNK)
+    r.notes.append("調べ終わったら、BOOTを戻してRESETを押すと元のプログラムに戻ります。")
+    return r
+
+
 def dfu(d, log):
     log("DFUモードのチップを読んでいます…")
-    p = Dfu(d)
-    maker = {0x0483: "STMicroelectronics", 0x28E9: "GigaDevice", 0x2E3C: "Artery"}.get(d.vid, "")
-    r = Result(maker=maker, guide="STM32（ST）と互換品")
     try:
-        found = stm32_from(p.read, r) if d.vid == 0x0483 else False
-        maps = [m for m in map(parse_map, p.names) if m]
-        for n, a, z in maps:
-            if "flash" in n.lower() and a == 0x08000000 and not found:
-                r.add("内蔵フラッシュ", size(z))
-        if not found:
-            fam = {0x0483: "STM32", 0x28E9: "GD32", 0x2E3C: "AT32"}.get(d.vid)
-            if fam:
-                r.ok, r.chip = True, fam + ("または互換品" if fam == "STM32" else "") + "（シリーズは特定できず）"
-                r.rows.insert(0, Row("プロセッサ", r.chip))
-                r.add("シリーズ・型番", "このチップのDFUからは読み出せません", UNK)
-        if d.serial:
-            r.uid = r.uid or d.serial
-            r.add("USBシリアル番号", d.serial)
-        r.add("ブートローダーの版", f"0x{p.dev.bcdDevice:04X}")
-        for n, a, z in maps:
-            if not (a == 0x08000000 and "flash" in n.lower()):
-                r.add("メモリ領域（DFU申告）", f"{n}：0x{a:08X}, {size(z)}")
-        r.add("外付けメモリ", "USB経由では有無を確認できません", UNK)
-        r.notes.append("調べ終わったら、BOOTを戻してRESETを押すと元のプログラムに戻ります。")
+        p = Dfu(d)
+    except NoDriver:
+        try:
+            h = winhub.read(d.vid, d.pid, d.serial)
+        except Exception:
+            h = None
+        if not h or not h["dfu"]:
+            raise
+        r = dfu_result(d, h["dfu"], h["bcd"])
+        r.notes.insert(0, "専用ドライバがないため、Windowsの標準機能で読める範囲だけを表示しています。ドライバを入れると、型番や固有番号も読める場合があります（「つなぎ方」タブの『ドライバが必要と出たとき』）。")
         return r
+    try:
+        try:
+            h = winhub.read(d.vid, d.pid, d.serial)
+        except Exception:
+            h = None
+        return dfu_result(d, p.names, p.dev.bcdDevice, p.read, h and h["dfu"], p.read_any)
     finally:
         p.close()
 
@@ -598,7 +754,7 @@ def ra_boot(port):
         body = bytes([n >> 8, n & 0xFF, cmd]) + dat
         return b"\x01" + body + bytes([-sum(body) & 0xFF, 3])
 
-    with serial.Serial(port, 9600, timeout=0.5, write_timeout=1) as s:
+    with trace.port(serial.Serial(port, 9600, timeout=0.5, write_timeout=1)) as s:
         def ask(cmd, dat=b""):
             s.reset_input_buffer()
             s.write(pkt(cmd, dat))
@@ -722,6 +878,7 @@ def wch(d):
 def uf2(drive, d=None):
     from .usbscan import read_info
     info = read_info(drive)
+    trace.add("INFO_UF2.TXT", info)
     r = Result(guide="Nordic nRF52840")
     bid, model = info.get("Board-ID", ""), info.get("Model", "")
     fam = None
@@ -817,8 +974,11 @@ def swd(probe, log):
 
         def rd(addr, n):
             try:
-                return b"".join(struct.pack("<I", mem.read32(addr + i)) for i in range(0, n, 4))
-            except exceptions.Error:
+                b = b"".join(struct.pack("<I", mem.read32(addr + i)) for i in range(0, n, 4))
+                trace.add(f"swd {addr:08X}", b)
+                return b
+            except exceptions.Error as x:
+                trace.add(f"swd {addr:08X}", type(x).__name__)
                 try:
                     dp.clear_sticky_err()
                 except exceptions.Error:

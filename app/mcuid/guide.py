@@ -64,7 +64,7 @@ GUIDES = [
       "「鑑定する」を押す。"],
      "CH32V003はUSB機能を持たないため、USBケーブルだけでは読めません。"),
     (DRIVER, "", "WCH、Digispark、STM32のDFUで出ることがあります",
-     ["STM32のDFU：STM32CubeProgrammerを入れると一緒に入る。",
+     ["STM32のDFU：無料ツールZadig（約5 MB、インストール不要）で「WinUSB」を割り当てる。STM32CubeProgrammerを入れても一緒に入る。",
       "WCH：WCH公式の書き込みツール（WCHISPTool）を入れると一緒に入る。",
       "それ以外：無料ツールZadigで、その機器に「WinUSB」を割り当てる。"],
      "Zadigで別の機器（マウスやキーボードなど）を選ぶと使えなくなるので、USB IDがこのアプリの表示と同じことを確かめてください。"),

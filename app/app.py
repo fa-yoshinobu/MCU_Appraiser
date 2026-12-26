@@ -3,6 +3,7 @@ SPDX-License-Identifier: MIT"""
 import csv
 import json
 import os
+import platform
 import queue
 import subprocess
 import sys
@@ -279,8 +280,9 @@ class App(tk.Tk):
         bar.pack(side="bottom", fill="x", pady=(p(12), 0))
         self.b_how = ttk.Button(bar, text=tr("この機種のつなぎ方"), command=lambda: self.cur and self.show_guide(self.cur.guide))
         self.b_copy = ttk.Button(bar, text=tr("結果をコピー"), command=self.copy)
+        self.b_report = ttk.Button(bar, text=tr("報告用データ"), command=self.report)
         self.b_memo = ttk.Button(bar, text=tr("メモを保存"), command=self.save_memo)
-        for b in (self.b_how, self.b_copy, self.b_memo):  # ボタンを先に置き、狭い時は入力欄の方を縮める
+        for b in (self.b_how, self.b_report, self.b_copy, self.b_memo):  # ボタンを先に置き、狭い時は入力欄の方を縮める
             b.pack(side="right", padx=(p(8), 0))
         ttk.Label(bar, text=tr("メモ"), style="P.TLabel").pack(side="left")
         self.memo = ttk.Entry(bar, width=8, font=self.f["n"])
@@ -646,7 +648,7 @@ class App(tk.Tk):
             self.show_guide(r.guide, False)
 
     def enable(self, on, memo=False):
-        for w in (self.b_copy, self.b_how):
+        for w in (self.b_copy, self.b_report, self.b_how):
             w.configure(state="normal" if on else "disabled")
         for w in (self.memo, self.b_memo):
             w.configure(state="normal" if memo else "disabled")
@@ -672,10 +674,70 @@ class App(tk.Tk):
             self.set_memo(self.cur.uid, self.memo.get().strip())
             self.say("メモを保存しました")
 
+    def as_text(self, chip, rows, notes):
+        return "\n".join([f"{tr(NAME)} v{VERSION}", chip] + [f"{tr(a)}: {tr(b)} [{tr(k)}]" for a, b, k in rows] + [tr(n) for n in notes])
+
     def to_clip(self, chip, rows, notes):
-        s = [f"{tr(NAME)} v{VERSION}", chip] + [f"{tr(a)}: {tr(b)} [{tr(k)}]" for a, b, k in rows] + [tr(n) for n in notes]
         self.clipboard_clear()
-        self.clipboard_append("\n".join(s))
+        self.clipboard_append(self.as_text(chip, rows, notes))
+
+    def report_text(self, r):
+        body = self.as_text(tr(r.chip if r.ok else "特定できず"), [(x.label, x.value, x.kind) for x in r.rows], r.notes)
+        env = f"{platform.platform()} / Python {platform.python_version()} / {lang.current}"
+        return "\n".join([body, "", "--- environment ---", env, "", "--- raw log ---", *(r.raw or ["(none)"]), ""])
+
+    def report(self):
+        """不具合報告用のデータを見せる。送信はせず、コピーか保存だけ"""
+        if not self.cur:
+            return
+        p, text = self.px, self.report_text(self.cur)
+        w = tk.Toplevel(self, bg=PANEL)
+        w.withdraw()
+        w.title(tr("報告用データ"))
+        w.transient(self)
+        f = ttk.Frame(w, style="P.TFrame", padding=p(20))
+        f.pack(fill="both", expand=True)
+        ttk.Label(f, text=tr("鑑定結果と、ボードとの生のやり取りです。自動では送信しません。"), style="P.TLabel").pack(anchor="w")
+        ttk.Label(f, text=tr("ボードの固有番号（MACアドレスなど）が含まれます。プログラムの中身や、動作中の出力は含みません。"), style="PSub.TLabel",
+                  wraplength=p(720), justify="left").pack(anchor="w", pady=(p(4), p(12)))
+        bar = ttk.Frame(f, style="P.TFrame")
+        bar.pack(side="bottom", fill="x", pady=(p(12), 0))
+        stat = ttk.Label(bar, text="", style="PSub.TLabel")
+        stat.pack(side="left")
+        box = ttk.Frame(f, style="P.TFrame")
+        box.pack(fill="both", expand=True)
+        t = tk.Text(box, width=96, height=22, wrap="none", bg=BAND, fg=INK, relief="flat", padx=p(10), pady=p(8), insertbackground=INK,
+                    selectbackground=SEL, highlightthickness=1, highlightbackground=LINE, font=self.f["s"])
+        sb = ttk.Scrollbar(box, orient="vertical", command=t.yview)
+        t.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        t.pack(side="left", fill="both", expand=True)
+        t.insert("1.0", text)
+        t.configure(state="disabled")
+
+        def copy():
+            self.clipboard_clear()
+            self.clipboard_append(text)
+            stat.configure(text=tr("コピーしました"))
+
+        def save():
+            path = filedialog.asksaveasfilename(parent=w, defaultextension=".txt", initialfile="mcu-appraiser-report.txt", filetypes=[("Text", "*.txt")])
+            if not path:
+                return
+            try:
+                with open(path, "w", encoding="utf-8-sig") as o:
+                    o.write(text)
+                stat.configure(text=tr("保存しました"))
+            except OSError as e:
+                messagebox.showerror(tr(NAME), tr(f"保存できませんでした。Excelなどで開いている場合は閉じてください。\n{e}"), parent=w)
+        ttk.Button(bar, text=tr("閉じる"), style="A.TButton", command=w.destroy).pack(side="right", padx=(p(8), 0))
+        ttk.Button(bar, text=tr("GitHubで報告"), command=lambda: webbrowser.open(URL + "/issues/new/choose")).pack(side="right", padx=(p(8), 0))
+        ttk.Button(bar, text=tr("ファイルに保存"), command=save).pack(side="right", padx=(p(8), 0))
+        ttk.Button(bar, text=tr("コピー"), command=copy).pack(side="right", padx=(p(8), 0))
+        w.bind("<Escape>", lambda e: w.destroy())
+        self.center(w)
+        t.focus_set()
+        self.report_win = w
 
     def copy(self):
         if self.cur:

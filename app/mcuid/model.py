@@ -49,6 +49,7 @@ class Result:
     notes: list = field(default_factory=list)
     guide: str = ""             # つなぎ方の見出し
     ok: bool = False            # チップの種類を特定できたか
+    raw: list = field(default_factory=list)  # 不具合報告用の生の記録
 
     def add(self, label, value, kind=READ):
         self.rows.append(Row(label, str(value), kind))

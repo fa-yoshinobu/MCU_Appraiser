@@ -28,8 +28,8 @@ ZIPを「すべて展開」し、`MCU_Appraiser` フォルダー内の `MCU_Appr
 - 読めないものは推測せず「不明」と表示します。 *What cannot be read is shown as Unknown, never guessed.*
 - フラッシュの書き換え・消去・保護解除はしません。 *It never writes, erases or unprotects flash.*
 
-- RP2040では、RAMだけで動く小さな確認用プログラムを送ってフラッシュ容量を調べることがあります（ソースは `helper/rp2040`）。
-  *On an RP2040 the app may send a small RAM-only program to find the flash size. Its source is in `helper/rp2040`.*
+- RP2040とRP2350では、RAMだけで動く小さな確認用プログラムを送ってフラッシュ容量を調べることがあります（ソースは `helper`）。
+  *On an RP2040 or RP2350 the app may send a small RAM-only program to find the flash size. Its source is in `helper`.*
 
 ## 対象 / Supported
 
@@ -45,6 +45,11 @@ ZIPを「すべて展開」し、`MCU_Appraiser` フォルダー内の `MCU_Appr
 | WCH | CH32V, CH32X035, CH55x | BOOT |
 
 詳しい手順はアプリの「つなぎ方」にあります。 *Step-by-step instructions are in the app under How to connect.*
+
+## 不具合の報告 / Reporting a problem
+
+鑑定した後に「報告用データ」を押し、内容を確認してコピーし、[Issues](https://github.com/fa-yoshinobu/MCU_Appraiser/issues) に貼ってください。ボードの固有番号が含まれます。自動では送信しません。
+*After identifying the board, press Report data, check the text, copy it and paste it into an [issue](https://github.com/fa-yoshinobu/MCU_Appraiser/issues). It includes the board's unique ID. Nothing is sent automatically.*
 
 ## ソースから動かす / Run from source
 

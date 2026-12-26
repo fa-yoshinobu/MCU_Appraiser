@@ -16,7 +16,7 @@ EN = {
     "パッケージ": "Package", "固有番号（チップID）": "Unique ID (chip ID)", "固有番号（フラッシュのID）": "Unique ID (from flash)",
     "外付けフラッシュID": "External flash ID", "外付けフラッシュ容量": "External flash size", "フラッシュ容量（QSPI）": "Flash size (QSPI)",
     "固有番号（UID）": "Unique ID (UID)", "シリーズ・型番": "Series and part number", "USBシリアル番号": "USB serial number", "ブートローダーの版": "Bootloader version",
-    "メモリ領域（DFU申告）": "Memory region (reported by DFU)", "外付けメモリ": "External memory", "ブートプログラムの版": "Boot program version",
+    "メモリ領域（DFU申告）": "Memory region (DFU)", "外付けメモリ": "External memory", "ブートプログラムの版": "Boot program version",
     "内蔵フラッシュ（プログラム）": "Internal flash (code)", "データフラッシュ": "Data flash", "詳しい型番・固有番号": "Exact part number and unique ID",
     "チップID / 種別": "Chip ID / type", "ボード名": "Board name", "ボードID": "Board ID", "デバッグポートID": "Debug port ID", "ターゲットID": "Target ID",
     "CPUコア": "CPU core", "製造元コード（ROMテーブル）": "Manufacturer code (ROM table)", "版（variant）": "Variant", "内蔵不揮発メモリ（RRAM）": "Internal non-volatile memory (RRAM)",
@@ -28,7 +28,29 @@ EN = {
     "BOOTSELモードでは有無を確認できません": "Cannot be checked in BOOTSEL mode", "応答なし（未搭載か、配線が標準と異なる）": "No response (not fitted, or wired differently)",
     "あり（容量コード未登録）": "Present (size code not in the list)", "あり（容量の記録なし）": "Present (size not recorded)", "容量コード未登録": "Size code not in the list",
     "非対応のチップ": "Not supported by this chip", "内蔵の記録なし": "None recorded", "中身が空のため測れません": "Cannot be measured because the flash is empty",
+    "シリーズ名は、ブートローダーが申告したメモリの番地をST公式の定義と照らし合わせて判定しました。":
+        "The series was determined by matching the memory addresses reported by the bootloader with ST's official definitions.",
+    "フラッシュが空なので、再起動するとBOOTSELモードに戻ります。": "The flash is empty, so the board returns to BOOTSEL mode after restarting.",
+    "フラッシュのIDは、RAMだけで動く確認用プログラムで読みました。数秒後に自動で再起動します。":
+        "The flash ID was read with a small RAM-only program. The board restarts by itself in a few seconds.",
+    "フラッシュのIDを読めなかったため、容量は中身の折り返し位置から判定しました。実際より小さく出る場合があります。":
+        "The flash ID could not be read, so the size was judged from where its contents repeat. It may be shown smaller than it really is.",
+    "フラッシュ（QSPI）": "Flash (QSPI)", "型番": "Part number",
+    "報告用データ": "Report data", "コピー": "Copy", "コピーしました": "Copied", "ファイルに保存": "Save to file", "保存しました": "Saved", "GitHubで報告": "Report on GitHub",
+    "鑑定結果と、ボードとの生のやり取りです。自動では送信しません。": "The result and the raw exchange with the board. Nothing is sent automatically.",
+    "ボードの固有番号（MACアドレスなど）が含まれます。プログラムの中身や、動作中の出力は含みません。":
+        "It includes the board's unique ID, such as its MAC address. It does not include the program on the board or its output.",
+    "ドライバなしでは確かめられません": "Cannot be confirmed without a driver", "フラッシュの申告（原文）": "Flash report (raw)",
+    "申告が読むたびに食い違うため判断できません": "Reports differ between reads, so the size is unknown",
+    "内蔵フラッシュ（DFU申告）": "Internal flash (DFU)", "ドライバなしでは読み出せません": "Cannot be read without a driver",
+    "内蔵フラッシュの値はブートローダーの申告です。シリーズ共通の値を返すチップがあり、実際の容量と違う場合があります。":
+        "The internal flash size is what the bootloader reports. Some chips return one value for the whole series, so the real size may differ.",
+    "専用ドライバがないため、Windowsの標準機能で読める範囲だけを表示しています。ドライバを入れると、型番や固有番号も読める場合があります（「つなぎ方」タブの『ドライバが必要と出たとき』）。":
+        "No dedicated driver is installed, so only what Windows itself can read is shown. With a driver, the part and unique ID may also be readable: see \"If a driver is needed\" on the How to connect tab.",
     "このチップのDFUからは読み出せません": "Cannot be read through this chip's DFU", "内蔵か外付けか判定できません": "Cannot tell whether it is in the package or external",
+    "外付け（フラッシュを内蔵する型はない）": "External (no variant has in-package flash)", "あり（16 MB か 32 MB。型番で異なる）": "Yes (16 MB or 32 MB, depending on the part number)",
+    "PSRAM容量コード（eFuse）": "PSRAM size code (eFuse)", "この機種の記録の読み方に対応していません": "Reading this chip's record is not supported",
+    "768 KB（別に低電力用32 KB）": "768 KB (plus 32 KB low-power RAM)",
     "チップ内蔵": "In the chip package", "外付け（内蔵フラッシュの記録なし）": "External (no in-package flash recorded)",
     "QFN60（GPIO 30本）": "QFN60 (30 GPIOs)", "QFN80（GPIO 48本）": "QFN80 (48 GPIOs)", "まだ読み出せていません": "Not read yet",
     "RP2040（内蔵ROMのUSB IDで判定）": "RP2040 (identified by its boot ROM's USB ID)", 
@@ -139,7 +161,7 @@ EN = {
     "ドライバを使わず、RAMだけで動く確認用プログラムで読みました。数秒後に自動で再起動します。": "Read without a driver, using a small checking program that runs from RAM only. The board restarts by itself in a few seconds.",
     "確認用プログラムをRAMに送っています…": "Sending the checking program to RAM…", "RPI-RP2ドライブが見つかりません": "The RPI-RP2 drive was not found",
     "確認用プログラムから応答がありませんでした。挿し直してからもう一度試してください": "The checking program did not respond. Replug the board and try again", "読めませんでした": "Could not be read",
-    "STM32のDFU：STM32CubeProgrammerを入れると一緒に入る。": "STM32 DFU: installed together with STM32CubeProgrammer.",
+    "STM32のDFU：無料ツールZadig（約5 MB、インストール不要）で「WinUSB」を割り当てる。STM32CubeProgrammerを入れても一緒に入る。": "STM32 DFU: use the free tool Zadig (about 5 MB, no installation) to assign \"WinUSB\". STM32CubeProgrammer also installs a driver.",
     "WCH：WCH公式の書き込みツール（WCHISPTool）を入れると一緒に入る。": "WCH: installed together with WCH's own programming tool, WCHISPTool.",
     "それ以外：無料ツールZadigで、その機器に「WinUSB」を割り当てる。": "Others: use the free tool Zadig to assign \"WinUSB\" to the device.",
     "USB名とUSB IDだけを表示します。チップの種類は断定しません。": "Only the USB name and USB ID are shown. The chip type is not guessed.",

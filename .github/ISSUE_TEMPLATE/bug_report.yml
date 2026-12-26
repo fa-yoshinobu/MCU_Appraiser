@@ -1,0 +1,23 @@
+name: 不具合の報告 / Bug report
+description: 鑑定結果が違う、読めない、動かないとき / Wrong result, unreadable board or other problem
+labels: ["bug"]
+body:
+  - type: input
+    id: board
+    attributes:
+      label: ボードやチップの名前（分かれば） / Board or chip name, if known
+      placeholder: "例 / e.g. STM32H562RGT6"
+  - type: textarea
+    id: problem
+    attributes:
+      label: 何が起きたか、正しい値は何か / What happened, and what is the correct value
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: 報告用データ / Report data
+      description: アプリの「報告用データ」でコピーして貼ってください。ボードの固有番号が公開されます。隠したい場合は消してください。 / Copy it from Report data in the app. The board's unique ID becomes public, so remove it first if you want to keep it private.
+      render: text
+    validations:
+      required: true

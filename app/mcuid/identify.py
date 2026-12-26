@@ -1,7 +1,7 @@
 """機器ごとに、安全な手段だけを順に試して判別する。"""
 import time
 
-from . import guide, proto, usbscan
+from . import guide, proto, trace, usbscan
 from .model import Result, UNK, SELF, usb_vendor
 from .usbio import NoDriver
 
@@ -44,13 +44,17 @@ def _usb_only(d, why, g, chip="", maker=""):
 
 def identify(d, log=lambda s: None):
     """戻り値は必ず Result。分からなければ ok=False のまま返す"""
+    trace.begin()
+    trace.add("device", f"{d.usbid} port={d.port or '-'} drive={d.drive or '-'} serial={d.serial or '-'} product={d.product or '-'}")
     try:
         r = _route(d, log)
-    except NoDriver:
+    except NoDriver as e:
+        trace.error(e)
         g = guide.for_dev(d)
         r = _usb_only(d, "USB機器は見えていますが、Windowsのドライバの都合で開けませんでした。「つなぎ方」タブの『ドライバが必要と出たとき』を見てください。", g)
         _rom_id(d, r)
     except Exception as e:
+        trace.error(e)
         msg = str(e) or type(e).__name__
         if "PermissionError" in msg or "Access is denied" in msg or "アクセスが拒否" in msg or "could not open port" in msg.lower():
             why = f"{d.port} を開けませんでした。Arduino IDEのシリアルモニタなど、同じポートを使っているソフトを閉じてください。"
@@ -65,6 +69,7 @@ def identify(d, log=lambda s: None):
         r.add("USB製品名", d.product, SELF)
     if d.port:
         r.add("ポート", d.port)
+    r.raw = trace.lines()
     return r
 
 

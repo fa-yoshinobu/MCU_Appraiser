@@ -32,9 +32,9 @@ Their license texts are in the `licenses` folder of this repository as well.
 | shumatech/BOSSA | BSD-3-Clause | SAM D device IDs |
 | microsoft/uf2 | MIT | UF2 family IDs |
 
-## Built into `app/helper/rp2040_reader.uf2`
+## Built into `app/helper/rp2040_reader.uf2` and `app/helper/rp2350_reader.uf2`
 
-Source is in `helper/rp2040`. It is a small RAM-only program sent to an RP2040 when no USB driver is available.
+Source is in `helper`. These are small RAM-only programs, sent to an RP2040 when no USB driver is available and to an RP2350 to read its flash ID.
 
 | Source | License |
 |---|---|

@@ -4,6 +4,8 @@ import errno
 import usb.core
 import usb.util
 
+from . import trace
+
 
 class NoDriver(Exception):
     """USB機器は見えているが、Windowsのドライバの都合で開けない"""
@@ -33,7 +35,7 @@ def open_dev(vid, pid, serial=""):
         for d in c:
             try:
                 if (usb.util.get_string(d, d.iSerialNumber) or "").upper() == serial.upper():
-                    return d
+                    return trace.usb(d)
             except Exception:
                 pass
     if len(c) > 1:
@@ -46,7 +48,7 @@ def open_dev(vid, pid, serial=""):
         if e.errno in (errno.ENOENT, errno.EACCES):
             raise NoDriver(str(e)) from e
         raise
-    return c[0]
+    return trace.usb(c[0])
 
 
 def claim(dev, intf):
