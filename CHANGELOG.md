@@ -4,6 +4,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.6] - 2027-01-01
+
 ### Added
 
 - WCH の CH32V103・V317、CH32F20x、CH32H41x、CH565/569、CH570〜573、CH581〜585、CH591/592、CH643 の型番を、USB の書き込みモードで表示します。CH54x・CH56x・CH57x の未登録品はシリーズ名を表示します。実機では未確認です。
