@@ -11,6 +11,7 @@ from mcuid.flashid import flash_place, jedec, psram_rows, recorded_vendor
 from mcuid.model import Result, READ, SPEC, UNK
 
 ESP_SRAM = {"ESP32": "520 KB", "ESP32-S2": "320 KB", "ESP32-S3": "512 KB", "ESP32-C2": "272 KB", "ESP32-C3": "400 KB",
+            "ESP32-C5": "384 KB（別に低電力用16 KB）", "ESP32-C61": "320 KB",
             "ESP32-C6": "512 KB（別に低電力用16 KB）", "ESP32-H2": "320 KB", "ESP32-P4": "768 KB（別に低電力用32 KB）"}
 
 

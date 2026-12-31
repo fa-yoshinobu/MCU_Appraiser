@@ -253,6 +253,99 @@ def samd(port):
     return r
 
 
+# ───────── Arduino Dueなど（SAM3 / SAM4 / SAMx7xの内蔵ROM） ─────────
+def sam_rom(port):
+    """IDの番地を読むだけ。存在しない番地を読むとチップが止まるため、CPUの種類を確かめてから進む（順序はBOSSAと同じ）"""
+    with trace.port(serial.Serial(port, 115200, timeout=1, write_timeout=1)) as s:
+        s.reset_input_buffer()
+        s.write(b"N#")
+        s.read(2)
+
+        def rd(a):
+            s.reset_input_buffer()
+            s.write(b"w%08X,4#" % a)
+            b = s.read(4)
+            if len(b) != 4:
+                raise RuntimeError("SAM-BAの応答がありません")
+            return struct.unpack("<I", b)[0]
+
+        r = Result(maker="Microchip (SAM)", guide="Arduino Due")
+        cid = ext = 0
+        if rd(0) >> 24 != 0xEA:  # 0xEA… は古いARM7 / ARM9
+            core = rd(0xE000ED00) >> 4 & 0xFFF
+            r.add("CPUコア", CORES.get(core, f"未登録（0x{core:03X}）"))
+            if core in (0xC23, 0xC27) or core == 0xC24 and rd(4) >> 20 == 8:
+                for base in (0x400E0740, 0x400E0940):
+                    cid = rd(base)
+                    if cid:
+                        ext = rd(base + 4)
+                        break
+    name = data.SAM_CIDR.get(cid & 0x7FFFFFE0)
+    if not name:
+        r.add("プロセッサ", "登録のないチップです", UNK)
+    else:
+        r.ok, r.chip = True, name
+        r.rows.insert(0, Row("プロセッサ", name))
+        fl, ram = data.SAM_NVP.get(cid >> 8 & 15), data.SAM_RAM[cid >> 16 & 15]
+        if fl:
+            r.add("内蔵フラッシュ", size(fl * 1024))
+        if cid >> 5 & 7 in (3, 7):
+            r.add("内蔵RAM", size(ram * 1024))
+    if cid:
+        r.add("チップID", f"0x{cid:08X} / 0x{ext:08X}")
+    r.add("個体の固有番号", "読むにはフラッシュ制御への命令が必要なため、読んでいません", UNK)
+    return r
+
+
+# ───────── Teensy ─────────
+def _teensy_result(t, kind):
+    board, chip, maker, fl, ext, ram = t
+    r = Result(chip, maker, guide="Teensy", ok=True)
+    r.add("プロセッサ", chip, kind).add("ボード名", board, kind)
+    r.add("外付けフラッシュ容量" if ext else "内蔵フラッシュ", size(fl), SPEC)
+    return r.add("内蔵RAM", size(ram), SPEC)
+
+
+def _teensy_uid(r, n):
+    if n not in (0, 100):  # 100は番号が書かれていない試作品
+        r.uid = str(n)
+        r.add("USBシリアル番号", r.uid)
+
+
+def teensy_boot(d):
+    """書き込みモード（HalfKay）。HIDの記述子だけを見て、機器には何も送らない"""
+    import hid
+    found = [h for h in hid.enumerate(d.vid, d.pid) if h["usage_page"] == 0xFF9C]
+    trace.add("hid", " ".join(f"{h['usage_page']:04X}:{h['usage']:04X}" for h in found) or "none")
+    if len(found) > 1 and d.serial:
+        found = [h for h in found if (h["serial_number"] or "").upper() == d.serial.upper()]
+    if len(found) > 1:
+        raise RuntimeError("同じ種類の機器が複数つながっていて区別できません。1台だけにしてください")
+    t = data.TEENSY_USAGE.get(found[0]["usage"]) if found else None
+    if not t:
+        return None
+    r = _teensy_result(t, READ)
+    s = found[0]["serial_number"] or ""
+    if t[2] == "NXP" and re.fullmatch("[0-9A-Fa-f]{1,8}", s):  # AVRの版は個体の番号を持たない
+        n = int(s, 16)
+        _teensy_uid(r, n * 10 if n != 100 and n < 10000000 else n)  # 動作中に名乗る番号とそろえる
+    r.notes.append("調べ終わったら挿し直すと、元のプログラムに戻ります。")
+    return r
+
+
+def teensy_run(d):
+    """動作中のTeensyduino製プログラムが名乗る版数から機種を決める。機器には記述子を尋ねるだけ"""
+    h = winhub.read(d.vid, d.pid, d.serial)
+    t = data.TEENSY_BCD.get(h["bcd"]) if h else None
+    if not t:
+        return None
+    r = _teensy_result(t, SELF)
+    if h["serial"].isdecimal():
+        _teensy_uid(r, int(h["serial"]))
+    r.notes.append("動作中のプログラムが名乗った機種です。ボードのボタンを押してから調べると、ブートローダーから確かめられます。")
+    return r
+
+
 # ───────── Raspberry Pi (PICOBOOT) ─────────
 RUID = bytes.fromhex(
     "02a006a1004a11e00d0000004b00000000000000000000000000000000000000000000000000000000000000"
@@ -527,6 +620,108 @@ def ram_reader(board, log, limit=15):
 NUM_GPIOS_ROW = 0x18  # gen時に pico-sdk の otp_data.h と照合
 
 
+# ───────── Nordic（nRF52840 Dongleなどの標準ブートローダー） ─────────
+def nrf_dfu(port, serial_no=""):
+    """「ハードウェアの版」(0x0A)だけを尋ねる。応答：60 0A 01 + part, variant, ROM, RAM, ページ"""
+    with trace.port(serial.Serial(port, 115200, timeout=1, write_timeout=1)) as s:
+        s.reset_input_buffer()
+        s.write(b"\x0A\xC0")
+        b = b""
+        while len(b) < 64:
+            c = s.read(1)
+            if not c:
+                break
+            if c == b"\xC0":
+                if b:
+                    break
+                continue
+            b += c
+    b = b.replace(b"\xDB\xDC", b"\xC0").replace(b"\xDB\xDD", b"\xDB")  # SLIPの置き換えを戻す
+    if len(b) != 23 or b[:3] != b"\x60\x0A\x01":
+        raise RuntimeError("Nordicのブートローダーが応答しません")
+    part, var, rom, ram, _ = struct.unpack("<5I", b[3:])
+    r = Result(f"nRF{part:X}", "Nordic Semiconductor", guide="Nordic nRF52840", ok=0x52800 <= part <= 0x528FF)
+    if not r.ok:
+        r.chip = ""
+        r.add("プロセッサ", f"未登録（0x{part:08X}）")
+        return r
+    r.add("プロセッサ", r.chip)
+    v = struct.pack(">I", var)
+    r.add("版（variant）", v.decode("ascii") if all(32 < c < 127 for c in v) else "不明")
+    r.add("内蔵フラッシュ", size(rom)).add("内蔵RAM", size(ram))
+    if serial_no:
+        r.uid = serial_no
+        r.add("USBシリアル番号", serial_no)
+    r.notes.append("調べ終わったら挿し直すと、元のプログラムに戻ります。")
+    return r
+
+
+# ───────── NXP（内蔵ROMのUSB HID） ─────────
+def _nxp_props(d, tags):
+    """プロパティ取得(0x07)だけを使う。{番号: [値…]}。答えなかったものは入らない"""
+    import hid
+    found = [h for h in hid.enumerate(d.vid, d.pid)]
+    if len({h["serial_number"] for h in found}) > 1 and d.serial:
+        found = [h for h in found if (h["serial_number"] or "").upper() == d.serial.upper()]
+    if not found:
+        raise RuntimeError("HIDの窓口が見つかりません")
+    if len(found) > 1:
+        raise RuntimeError("同じ種類の機器が複数つながっていて区別できません。1台だけにしてください")
+    h, out = hid.device(), {}
+    h.open_path(found[0]["path"])
+    try:
+        for t in tags:
+            q = struct.pack("<BBH4BII", 1, 0, 12, 7, 0, 0, 2, t, 0)
+            trace.add("hid out", q)
+            if h.write(q) < 0:
+                raise OSError("HID write failed")
+            a = bytes(h.read(1024, 1000))
+            trace.add("hid in", a)
+            if len(a) < 12:
+                raise RuntimeError("NXPのブートローダーが応答しません")
+            n = a[7]
+            if a[0] == 3 and a[4] == 0xA7 and n >= 2 and len(a) >= 8 + 4 * n:
+                st, *v = struct.unpack_from(f"<{n}I", a, 8)
+                if st == 0:
+                    out[t] = v
+    finally:
+        h.close()
+    return out
+
+
+def nxp(d):
+    name, asks = data.NXP_ROM[d.vid, d.pid]
+    r = Result(name or "NXP（シリーズは特定できず）", "NXP", guide="NXP LPC55 / MCX / i.MX RT", ok=True)
+    r.add("プロセッサ", f"{name}（内蔵ROMのUSB IDで判定）" if name else r.chip)
+    got = {}
+    if asks:
+        try:
+            got = _nxp_props(d, (0x01, 0x10, 0x04, 0x0F, 0x12))
+        except (OSError, RuntimeError, ValueError) as e:
+            trace.error(e)
+            r.notes.append("ブートローダーに問い合わせできなかったため、USB IDで分かる範囲だけを表示しています。")
+    if 0x10 in got:
+        r.add("デバイスID", " ".join(f"0x{v:08X}" for v in got[0x10]))
+    if got.get(0x04, [0])[0]:
+        r.add("書き込みに使える容量", size(got[0x04][0]))
+    else:
+        r.add("内蔵フラッシュ", "このモードでは返されません", UNK)
+    if got.get(0x0F, [0])[0]:
+        r.add("内蔵RAM（ブートローダーの申告）", size(got[0x0F][0]), SELF)
+    u = b"".join(struct.pack("<I", v) for v in got.get(0x12, []))
+    if u.strip(b"\0") and u.strip(b"\xff"):
+        r.uid = u.hex().upper()
+        r.add("固有番号", r.uid)
+    else:
+        r.add("個体の固有番号", "このモードでは返されません", UNK)
+    if 0x01 in got:
+        v = got[0x01][0]
+        r.add("ブートローダーの版", f"{v >> 16 & 255}.{v >> 8 & 255}.{v & 255}")
+    r.notes.append("1つのUSB IDを複数の系統が共用しているため、型番までは分かりません。")
+    r.notes.append("調べ終わったら挿し直すと、元のプログラムに戻ります。")
+    return r
+
+
 # ───────── STM32ほか (DfuSe) ─────────
 DBGMCU = (0xE0042000, 0x40015800, 0x44024000, 0xE0044000, 0x5C001000)
 
@@ -622,6 +817,19 @@ def stm32_from(rd, r):
             continue
         v = struct.unpack("<I", b)[0]
         did = v & 0xFFF
+        if did in data.STM32_FIXED:
+            name, ua, fl, ram = data.STM32_FIXED[did]
+            ub = rd(ua, 12)
+            if not ub or ub in (b"\xff" * 12, b"\0" * 12):
+                continue  # 容量欄で確かめられないので、固有番号まで読めた時だけ採用する
+            r.ok, r.chip, r.uid = True, name + " 系", ub.hex().upper()
+            r.add("プロセッサ", r.chip)
+            r.add("デバイスID", f"0x{did:03X}")
+            r.add("リビジョンID", f"0x{v >> 16:04X}")
+            r.add("内蔵フラッシュ", size(fl), SPEC)
+            r.add("内蔵RAM", f"シリーズの代表値 {size(ram)}（型番で異なる場合あり）", SPEC)
+            r.add("固有番号（UID）", r.uid)
+            return True
         if did not in data.STM32:
             continue
         name, freg, ram = data.STM32[did]
@@ -846,7 +1054,7 @@ def wch(d):
         cid, typ = p.ask(b"\xA1\x12\x00\x00\x00MCU ISP & WCH.CN")[:2]
         hits = data.WCH.get((typ, cid), [])
         series = data.WCH_SERIES.get(typ)
-        r = Result(maker="WCH", guide="WCH CH32 / CH55x")
+        r = Result(maker="WCH", guide="WCH CH32 / CH5xx")
         if hits:
             r.ok = True
             r.chip = " / ".join(h[0] for h in hits)
@@ -908,7 +1116,7 @@ def uf2(drive, d=None):
     elif "STM32" in up:
         r.maker, r.guide = "STMicroelectronics", "STM32（ST）と互換品"
     elif "CH32" in up:
-        r.maker, r.guide = "WCH", "WCH CH32 / CH55x"
+        r.maker, r.guide = "WCH", "WCH CH32 / CH5xx"
     elif "ESP" in up:
         r.maker, r.guide = "Espressif", "Espressif"
     if model:

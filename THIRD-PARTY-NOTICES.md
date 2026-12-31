@@ -29,7 +29,11 @@ Their license texts are in the `licenses` folder of this repository as well.
 | STM32 CMSIS device headers | Apache-2.0 / BSD-3-Clause | Register addresses |
 | Microchip ATDF files | Apache-2.0 | AVR signatures and memory sizes |
 | ch32-rs/ch32-data | MIT OR Apache-2.0 | WCH device IDs |
-| shumatech/BOSSA | BSD-3-Clause | SAM D device IDs |
+| cnlohr/ch32fun (minichlink) | MIT | WCH USB bootloader type codes and flash sizes |
+| shumatech/BOSSA | BSD-3-Clause | SAM D, SAM3, SAM4 and SAMx7x device IDs |
+| nxp-mcuxpresso/spsdk | BSD-3-Clause | NXP bootloader USB IDs |
+| PaulStoffregen/cores | MIT-style (PJRC) | Teensy USB revision codes |
+| Koromix/tytools | Public domain | Teensy bootloader model codes |
 | microsoft/uf2 | MIT | UF2 family IDs |
 
 ## Built into `app/helper/rp2040_reader.uf2` and `app/helper/rp2350_reader.uf2`

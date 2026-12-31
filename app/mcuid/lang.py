@@ -89,7 +89,7 @@ EN = {
     "通常動作中は本体を読めません。RESETを素早く2回押してから調べてください。": "The chip cannot be read while its program is running. Press RESET twice quickly, then identify again.",
     "見えているのはUSB-シリアル変換チップで、その先のマイコンは応答しませんでした。ESP系ならBOOTを押しながらもう一度調べてください。":
         "Only the USB-to-serial chip is visible; the microcontroller behind it did not respond. For an ESP board, hold BOOT and identify again.",
-    "Teensyなどが使う共用のUSB IDです。型番を読み出す方法には対応していません。": "This is a shared USB ID used by Teensy and others. Reading the chip type is not supported.",
+    "多くの機器が使う共用のUSB IDです。型番を読み出す方法には対応していません。": "This is a shared USB ID used by many devices. Reading the chip type is not supported.",
     "USB機器は見えていますが、Windowsのドライバの都合で開けませんでした。「つなぎ方」タブの『ドライバが必要と出たとき』を見てください。":
         "The USB device is visible, but Windows has no driver that lets the app open it. See \"If a driver is needed\" on the How to connect tab.",
     "COMポートが見えません。BOOTを押しながら挿し直してください。": "No COM port is visible. Hold BOOT and replug the board.",
@@ -114,8 +114,8 @@ EN = {
     "ESP32 / S2 / S3 / C3 / C5 / C6 / H2 / ESP8266、XIAO ESP32シリーズ": "ESP32 / S2 / S3 / C3 / C5 / C6 / H2 / ESP8266, XIAO ESP32 series",
     "調べるとき、ボードは一度再起動します。": "The board restarts once while it is being identified.",
     "Raspberry Pi Pico / Pico 2、XIAO RP2040 / RP2350、互換ボード": "Raspberry Pi Pico / Pico 2, XIAO RP2040 / RP2350, compatible boards",
-    "読み終わると自動で元のプログラムに戻ります。": "The board returns to its program automatically afterwards.", "XIAO SAMD21、Arduino Zero系、Wio Terminal": "XIAO SAMD21, Arduino Zero family, Wio Terminal",
-    "XIAO nRF52840 / Sense / Plus、nice!nano系": "XIAO nRF52840 / Sense / Plus, nice!nano family",
+    "読み終わると自動で元のプログラムに戻ります。": "The board returns to its program automatically afterwards.", "XIAO SAMD21、Arduino Zero / MKR / Nano 33 IoT、Wio Terminal、Adafruit・SparkFunのM0 / M4": "XIAO SAMD21, Arduino Zero / MKR / Nano 33 IoT, Wio Terminal, Adafruit and SparkFun M0 / M4",
+    "XIAO nRF52840 / Sense / Plus、nice!nano系、nRF52840 Dongle": "XIAO nRF52840 / Sense / Plus, nice!nano family, nRF52840 Dongle",
     "ブートローダーが名乗る内容を表示します。終わったらRESETを1回押すと戻ります。": "Shows what the bootloader reports about itself. Press RESET once afterwards to return to the program.",
     "XIAO nRF54L15 / nRF54LM20A / MG24、ST-LINK付きのNucleo": "XIAO nRF54L15 / nRF54LM20A / MG24, Nucleo boards with ST-LINK",
     "基板にデバッガが載っている版だけが対象です。XIAO nRF54LM20には載っていない版があり、その場合は読めません。": "Only for versions with an on-board debugger. Some XIAO nRF54LM20 versions have none and cannot be read.",
@@ -129,20 +129,20 @@ EN = {
     "調べるとき、ボードは一度再起動します。LGT8F328Pなどの互換チップは、純正と同じ番号を返すため区別できません。":
         "The board restarts once while it is being identified. Compatible chips such as the LGT8F328P return the same ID as genuine ones and cannot be told apart.",
     "Digispark と互換ボード": "Digispark and compatible boards", "専用ドライバが必要です。": "Needs its own driver.",
-    "XIAO CH32X035、CH32V203 / CH32V307、CH552などUSB付きのもの": "XIAO CH32X035, CH32V203 / CH32V307, CH552 and others with USB",
+    "XIAO CH32X035、CH32V103 / V20x / V30x / F20x、CH55x / CH57x / CH58x / CH59xなどUSB付きのもの": "XIAO CH32X035, CH32V103 / V20x / V30x / F20x, CH55x / CH57x / CH58x / CH59x and others with USB",
     "CH32V003はUSB機能を持たないため、USBケーブルだけでは読めません。": "The CH32V003 has no USB, so it cannot be read with a USB cable alone.",
     "WCH、Digispark、STM32のDFUで出ることがあります": "Can appear with WCH, Digispark and STM32 DFU",
     "Zadigで別の機器（マウスやキーボードなど）を選ぶと使えなくなるので、USB IDがこのアプリの表示と同じことを確かめてください。":
         "Choosing another device in Zadig, such as your mouse or keyboard, will stop it working. Check that the USB ID matches the one shown in this app.",
-    "Teensy、LPC1768、Spresense、K210、BL616など": "Teensy, LPC1768, Spresense, K210, BL616 and others",
+    "LPC1768、Spresense、K210、BL616など": "LPC1768, Spresense, K210, BL616 and others",
     "USBで挿す。": "Plug the board in over USB.", "「鑑定する」を押す（自動なら待つだけ）。": "Press Identify, or just wait if automatic mode is on.",
     "読めないとき：BOOT（基板により B や IO0）を押したままUSBを挿し、挿してから離す。もう一度「鑑定する」。": "If it cannot be read: hold BOOT (marked B or IO0 on some boards) while plugging in, then release it. Press Identify again.",
     "終わったらRESETを1回押すか、挿し直す。": "Afterwards, press RESET once or replug the board.",
     "まずUSBで挿して「鑑定する」。ArduinoやMicroPythonが動いていれば自動で切り替わる。": "Plug in and press Identify. If Arduino or MicroPython is running, the board switches automatically.",
     "切り替わらないとき：BOOT（BOOTSEL）を押したままUSBを挿し、挿してから離す。": "If it does not switch: hold BOOT (BOOTSEL) while plugging in, then release it.",
-    "RPI-RP2 または RP2350 というドライブが出たら「鑑定する」。": "When a drive named RPI-RP2 or RP2350 appears, press Identify.", "USBで挿して「鑑定する」。自動で切り替わる。": "Plug in and press Identify. The board switches automatically.",
-    "切り替わらないとき：RESETを素早く2回押す。XIAO SAMD21はボタンがないので、RSTパッドとGNDを素早く2回ショートする。":
-        "If it does not switch: press RESET twice quickly. The XIAO SAMD21 has no button, so short its RST pad to GND twice quickly.",
+    "RPI-RP2 または RP2350 というドライブが出たら「鑑定する」。": "When a drive named RPI-RP2 or RP2350 appears, press Identify.", "SAMD51（M4）：USBで挿して「鑑定する」。自動で切り替わる。": "SAMD51 (M4): plug in and press Identify. The board switches automatically.",
+    "SAMD21（M0）と、切り替わらないとき：RESETを素早く2回押してから「鑑定する」。XIAO SAMD21はボタンがないので、RSTパッドとGNDを素早く2回ショートする。":
+        "SAMD21 (M0), or if it does not switch: press RESET twice quickly, then press Identify. The XIAO SAMD21 has no button, so short its RST pad to GND twice quickly.",
     "RESETを素早く2回押す。": "Press RESET twice quickly.", "USBドライブが現れたら「鑑定する」。": "When a USB drive appears, press Identify.",
     "「鑑定する」を押す。基板上のデバッガ経由でチップを直接読む。": "Press Identify. The chip is read directly through the on-board debugger.",
     "XIAO RA4M1：BOOTを押したままUSBを挿し、挿してから離す。": "XIAO RA4M1: hold BOOT while plugging in, then release it.",
@@ -165,6 +165,37 @@ EN = {
     "WCH：WCH公式の書き込みツール（WCHISPTool）を入れると一緒に入る。": "WCH: installed together with WCH's own programming tool, WCHISPTool.",
     "それ以外：無料ツールZadigで、その機器に「WinUSB」を割り当てる。": "Others: use the free tool Zadig to assign \"WinUSB\" to the device.",
     "USB名とUSB IDだけを表示します。チップの種類は断定しません。": "Only the USB name and USB ID are shown. The chip type is not guessed.",
+    "登録のないチップです": "Chip not in the list", "読むにはフラッシュ制御への命令が必要なため、読んでいません": "Not read, because it needs a command to the flash controller",
+    "SAMの内蔵ブートローダーを読んでいます…": "Reading the built-in SAM bootloader…", "SAM3X8E（Arduino DueのUSB ID）": "SAM3X8E (Arduino Due USB ID)",
+    "動作中は本体を読めません。書き込みモードへ切り替えるとプログラムが消えるため、何も送っていません。":
+        "The chip cannot be read while its program is running. Switching it to programming mode would erase the program, so nothing was sent.",
+    "Teensyの機種を特定できませんでした。ボードのボタンを押してから、もう一度調べてください。": "The Teensy model could not be determined. Press the button on the board, then identify again.",
+    "動作中のプログラムが名乗った機種です。ボードのボタンを押してから調べると、ブートローダーから確かめられます。":
+        "This model was reported by the running program. To confirm it from the bootloader, press the button on the board, then identify again.",
+    "Teensy LC / 3.x / 4.x / MicroMod、Teensy 2.0系": "Teensy LC / 3.x / 4.x / MicroMod, Teensy 2.0 family",
+    "読めないとき（Teensy 2.0系を含む）：ボードのボタンを1回押し、もう一度「鑑定する」。": "If it cannot be read (including the Teensy 2.0 family): press the button on the board once, then press Identify again.",
+    "ボタンを押した後は、挿し直すと元のプログラムに戻ります。": "After pressing the button, replug the board to return to its program.",
+    "Arduino Due、SAM3 / SAM4S / SAMx7x系のボード": "Arduino Due, boards with SAM3 / SAM4S / SAMx7x chips",
+    "USBで挿して「鑑定する」。動作中はUSB名から候補だけを表示する。": "Plug in and press Identify. While a program is running, only the likely chip is shown, based on the USB ID.",
+    "すでに書き込みモード（USB ID 03EB:6124）のボードは、NATIVE側のUSBに挿して「鑑定する」。チップを直接読む。":
+        "If the board is already in programming mode (USB ID 03EB:6124), plug into the NATIVE USB port and press Identify. The chip is read directly.",
+    "ERASEボタンを押すと書き込みモードになりますが、プログラムが消えます。消えてもよいボードだけで行ってください。":
+        "Pressing the ERASE button enters programming mode but erases the program. Do this only on a board whose program you can lose.",
+    "読み終わると自動で元のプログラムに戻ります。SAMD21は、自動で切り替えるとプログラムが消えるため、手で切り替えます。":
+        "The board returns to its program automatically afterwards. The SAMD21 must be switched by hand, because switching it automatically would erase its program.",
+    "動作中は本体を読めません。自動で切り替えるとプログラムが消えるため、何も送っていません。RESETを素早く2回押してから調べてください。":
+        "The chip cannot be read while its program is running. Switching automatically would erase the program, so nothing was sent. Press RESET twice quickly, then identify again.",
+    "nRF52840 Dongle：横向きのRESETボタンを1回押し、「鑑定する」。": "nRF52840 Dongle: press the sideways RESET button once, then press Identify.",
+    "LPC55、MCX、i.MX RT、Kinetis（USBブート対応のもの）": "LPC55, MCX, i.MX RT and Kinetis (chips with USB boot)",
+    "書き込みモードにして、チップ本体につながるUSBに挿す。多くの基板ではISPまたはBOOTを押したまま挿し、挿してから離す。":
+        "Enter programming mode and plug into the USB port wired to the chip itself. On many boards, hold ISP or BOOT while plugging in, then release it.",
+    "i.MX RTは、基板のスイッチで「Serial Downloader」を選んでから挿す。": "For an i.MX RT, select \"Serial Downloader\" with the switches on the board, then plug in.",
+    "系統はUSB IDで決まり、型番までは分かりません。基板上のデバッガ用USBでは読めません。": "The family is determined from the USB ID; the exact part number is not available. The on-board debugger's USB port does not work for this.",
+    "ブートローダーに問い合わせできなかったため、USB IDで分かる範囲だけを表示しています。": "The bootloader could not be queried, so only what the USB ID tells is shown.",
+    "1つのUSB IDを複数の系統が共用しているため、型番までは分かりません。": "Several chips share this USB ID, so the exact part number is not known.",
+    "内蔵RAM（ブートローダーの申告）": "Internal RAM (reported by the bootloader)", "384 KB（別に低電力用16 KB）": "384 KB (plus 16 KB low-power RAM)",
+    "Nordicのブートローダーを読んでいます…": "Reading the Nordic bootloader…", "NXPのブートローダーを読んでいます…": "Reading the NXP bootloader…",
+    "Nordicのブートローダーが応答しません": "The Nordic bootloader did not respond", "NXPのブートローダーが応答しません": "The NXP bootloader did not respond",
     # 画面
     "MCU鑑定": "MCU Appraiser", "同じ姿でも、正体は見抜ける。": "Same look. Different chip.", "鑑定する": "Identify", "挿したら自動で鑑定": "Identify when plugged in",
     "USB機器を探しています…": "Looking for USB devices…", "つながっている機器": "Connected devices",
@@ -184,6 +215,7 @@ EN = {
 
 # 値が入る文。{} の中身も必要なら訳す
 FORMS = [
+    ("{}（内蔵ROMのUSB IDで判定）", "{} (from the built-in ROM's USB ID)"),
     ("{} または互換品", "{} or compatible"), ("未登録（ROM版 {}）", "Not in the list (ROM version {})"), ("未登録（{}）", "Not in the list ({})"), ("未登録（ROM版 {}）", "Not in the list (ROM version {})"),
     ("Arduino(AVR)として接続を試しています…（{}bps）", "Trying to connect as an Arduino (AVR)… ({} bps)"), ("{} バイト", "{} bytes"),
     ("シリーズの代表値 {}（型番で異なる場合あり）", "Typical for the series: {} (varies by part number)"), ("{}（UF2ファミリーID 0x{}）", "{} (UF2 family ID 0x{})"),

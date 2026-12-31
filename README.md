@@ -34,12 +34,16 @@ ZIPを「すべて展開」し、`MCU_Appraiser` フォルダー内の `MCU_Appr
 |---|---|---|
 | Espressif | ESP8266, ESP32, S2, S3, C3, C5, C6, H2 … | 挿すだけ / just plug in |
 | Raspberry Pi | RP2040, RP2350 | ほぼ挿すだけ / usually just plug in |
-| Microchip | ATmega328P, 2560, 32U4, ATtiny85 / SAMD21, SAMD51 | ほぼ挿すだけ / usually just plug in |
-| Nordic | nRF52840 / nRF54L15, nRF54LM20A | RESETを2回 / RESET twice; 挿すだけ / just plug in |
+| Microchip | ATmega328P, 2560, 32U4, ATtiny85 / SAMD51 | ほぼ挿すだけ / usually just plug in |
+| Microchip | SAMD21 | RESETを2回 / RESET twice |
+| Microchip | SAM3X8E (Arduino Due), SAM3, SAM4S, SAMx7x | 書き込みモードのみ / programming mode only |
+| PJRC (NXP, Microchip) | Teensy 2.0, LC, 3.x, 4.x, MicroMod | 挿すだけ（2.0系はボタン） / just plug in (2.0: press the button) |
+| Nordic | nRF52840 / nRF54L15, nRF54LM20A | RESETを2回（Dongleは1回）/ RESET twice (Dongle: once); 挿すだけ / just plug in |
+| NXP | LPC55, MCX, i.MX RT, Kinetis | 書き込みモード / programming mode |
 | Silicon Labs | EFR32MG24 | 挿すだけ / just plug in |
 | ST | STM32 (USB DFU, ST-LINK) | BOOT0 |
 | Renesas | RA4M1 | BOOT |
-| WCH | CH32V, CH32X035, CH55x | BOOT |
+| WCH | CH32V, CH32F20x, CH32X035, CH32L103, CH32H41x, CH55x, CH57x, CH58x, CH59x, CH565/569, CH643 | BOOT |
 
 詳しい手順はアプリの「つなぎ方」にあります。 *Step-by-step instructions are in the app under How to connect.*
 

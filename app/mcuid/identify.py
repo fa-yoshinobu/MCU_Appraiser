@@ -1,7 +1,7 @@
 """機器ごとに、安全な手段だけを順に試して判別する。"""
 import time
 
-from . import guide, proto, trace, usbscan
+from . import data, guide, proto, trace, usbscan
 from .model import Result, UNK, SELF, usb_vendor
 from .usbio import NoDriver
 
@@ -11,13 +11,12 @@ ARDUINO = (0x2341, 0x2A03)
 AVR_UART = {0x0001, 0x0010, 0x0042, 0x0043, 0x003B, 0x0044, 0x0242, 0x0243}
 AVR_USB_RUN = {(0x2341, 0x8036), (0x2341, 0x8037), (0x2A03, 0x8036), (0x2A03, 0x8037), (0x1B4F, 0x9204), (0x1B4F, 0x9206), (0x1B4F, 0x9208)}
 AVR_USB_BOOT = {(0x2341, 0x0036), (0x2341, 0x0037), (0x2A03, 0x0036), (0x2A03, 0x0037), (0x1B4F, 0x9203), (0x1B4F, 0x9205), (0x1B4F, 0x9207)}
-SAMD_RUN = {(0x2886, p) for p in (0x802F, 0x803F, 0x802D, 0x802C, 0x802A, 0x800B)} | {(0x2341, p) for p in (0x804D, 0x804E, 0x804F, 0x8050, 0x8054, 0x8057)}
-SAMD_BOOT = {(v, p & 0x7FFF) for v, p in SAMD_RUN}
 NRF_RUN = {(0x2886, p) for p in (0x8044, 0x8045, 0x8064, 0x8065)}
 NRF_BOOT = {(v, p & 0x7FFF) for v, p in NRF_RUN}
 RA_NOTE = {(0x2341, 0x0069): "Arduino UNO R4 Minima", (0x2341, 0x0369): "Arduino UNO R4 Minima", (0x2341, 0x1002): "Arduino UNO R4 WiFi",
            (0x2341, 0x006D): "Arduino UNO R4 WiFi", (0x2341, 0x0074): "Arduino Nano R4", (0x2341, 0x0374): "Arduino Nano R4",
            (0x2886, 0x0049): "Seeed XIAO RA4M1"}
+DUE = {(v, p) for v in ARDUINO for p in (0x003D, 0x003E)}
 STLINK = {0x3744, 0x3748, 0x374A, 0x374B, 0x374D, 0x374E, 0x374F, 0x3752, 0x3753, 0x3754, 0x3755, 0x3757}
 DFU = {(0x0483, 0xDF11), (0x28E9, 0x0189), (0x2E3C, 0xDF11)}
 
@@ -91,6 +90,19 @@ def _rp_boot(d, log):
     return proto.rp2040_reader(log)
 
 
+def _samd(d):
+    """SAM-BAで読む。UF2ドライブもあれば、ボード名を添える"""
+    name = usbscan.read_info(d.drive).get("Model") if d.drive else ""  # 読み終わると再起動してドライブが消えるので先に見る
+    try:
+        r = proto.samd(d.port)
+    except Exception as e:
+        if not d.drive:
+            raise
+        trace.error(e)
+        return proto.uf2(d.drive, d)
+    return r.add("ボード名", name, SELF) if name else r
+
+
 def _route(d, log):
     k = (d.vid, d.pid)
     G = guide
@@ -122,15 +134,35 @@ def _route(d, log):
                 return r
         return _usb_only(d, "自動でBOOTSELモードに切り替えられませんでした。BOOTを押しながら挿し直してください。", G.RP, "RP2040 または RP2350", "Raspberry Pi")
     # SAMD
-    if k in SAMD_BOOT and d.port:
-        return proto.samd(d.port)
-    if k in SAMD_RUN and d.port:
+    if k in data.SAMD_BOOT and d.port:
+        return _samd(d)
+    if k in data.SAMD21_RUN:  # 1200bpsで開くと、動作中のArduinoプログラムが自分の先頭を消してから再起動する（各社のReset.cpp）
+        return _usb_only(d, "動作中は本体を読めません。自動で切り替えるとプログラムが消えるため、何も送っていません。RESETを素早く2回押してから調べてください。", G.SAMD, "SAMD21系", "Microchip (SAM)")
+    if k in data.SAMD51_RUN and d.port:  # SAMD51はRAMに印を残して再起動するだけ
         log("ブートローダーへ切り替えています…")
         proto.touch1200(d.port)
-        n = _wait(lambda x: (x.vid, x.pid) == (d.vid, d.pid & 0x7FFF) and x.port, 6)
+        n = _wait(lambda x: x.vid == d.vid and (x.vid, x.pid) in data.SAMD_BOOT and x.port, 6)
         if n:
-            return proto.samd(n.port)
-        return _usb_only(d, "自動で切り替えられませんでした。RESETを素早く2回押してから調べてください。", G.SAMD, "SAMD21系")
+            return _samd(n)
+        return _usb_only(d, "自動で切り替えられませんでした。RESETを素早く2回押してから調べてください。", G.SAMD, "SAMD51系")
+    # Arduino Due。1200bpsで開くとプログラムが消えるため、自動では切り替えない
+    if k == (0x03EB, 0x6124) and d.port:
+        log("SAMの内蔵ブートローダーを読んでいます…")
+        return proto.sam_rom(d.port)
+    if k in DUE:
+        return _usb_only(d, "動作中は本体を読めません。書き込みモードへ切り替えるとプログラムが消えるため、何も送っていません。", G.DUE, "SAM3X8E（Arduino DueのUSB ID）", "Microchip (SAM)")
+    # Nordic標準ブートローダー
+    if k == (0x1915, 0x521F) and d.port:
+        log("Nordicのブートローダーを読んでいます…")
+        return proto.nrf_dfu(d.port, d.serial)
+    # NXP
+    if k in data.NXP_ROM:
+        log("NXPのブートローダーを読んでいます…")
+        return proto.nxp(d)
+    # Teensy
+    if G.is_teensy(d):
+        r = proto.teensy_boot(d) if d.pid == 0x0478 else proto.teensy_run(d)
+        return r or _usb_only(d, "Teensyの機種を特定できませんでした。ボードのボタンを押してから、もう一度調べてください。", G.TEENSY)
     # AVR
     if k in AVR_USB_BOOT and d.port:
         r = proto.avr109(d.port)
@@ -193,5 +225,5 @@ def _route(d, log):
             pass
         return _usb_only(d, "見えているのはUSB-シリアル変換チップで、その先のマイコンは応答しませんでした。ESP系ならBOOTを押しながらもう一度調べてください。", G.ESP)
     if d.vid == 0x16C0:
-        return _usb_only(d, "Teensyなどが使う共用のUSB IDです。型番を読み出す方法には対応していません。", G.OTHER)
+        return _usb_only(d, "多くの機器が使う共用のUSB IDです。型番を読み出す方法には対応していません。", G.OTHER)
     return _usb_only(d, "このUSB IDから安全に読み出す方法がないため、何も送っていません。BOOTモードにすると鑑定できる場合があります。", G.for_dev(d))

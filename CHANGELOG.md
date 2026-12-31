@@ -4,6 +4,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- WCH の CH32V103・V317、CH32F20x、CH32H41x、CH565/569、CH570〜573、CH581〜585、CH591/592、CH643 の型番を、USB の書き込みモードで表示します。CH54x・CH56x・CH57x の未登録品はシリーズ名を表示します。実機では未確認です。
+- Teensy の機種を表示します。動作中は USB の版数から、書き込みモードではブートローダーから判定します。実機では未確認です。
+- Arduino Due などの SAM3・SAM4S・SAMx7x を、書き込みモードで読みます。動作中の Due は候補だけを表示し、プログラムが消える自動切り替えは行いません。実機では未確認です。
+- Adafruit・SparkFun・Arduino の SAMD21/51 ボードを、チップから直接読みます。実機では未確認です。
+- nRF52840 Dongle などの Nordic 標準ブートローダーから、型番と容量を読みます。実機では未確認です。
+- NXP の LPC55・MCX・i.MX RT・Kinetis を書き込みモードで判定し、対応する機種では容量と固有番号を読みます。実機では未確認です。
+- ESP32-C5・C61 の内蔵 RAM 容量を表示します。
+- STM32WBA2・WBA5・WBA6 と STM32H7R/H7S を判定対象に追加しました（WBA5 は ST-LINK 経由のみ）。実機では未確認です。
+
+### Fixed
+
+- SAMD21 の自動切り替えをやめました。動作中の Arduino プログラムの先頭が消えるためです。RESET を 2 回押してから調べてください。
+
 ## [0.1.5] - 2026-12-26
 
 ### Added

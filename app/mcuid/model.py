@@ -62,7 +62,7 @@ VENDORS = {
     0x10C4: "Silicon Labs", 0x0403: "FTDI", 0x067B: "Prolific", 0x045B: "Renesas", 0x1915: "Nordic Semiconductor",
     0x0D28: "Arm (DAPLink)", 0x16C0: "共用VID（Teensyなど）", 0x16D0: "共用VID（Digisparkなど）", 0x1209: "共用VID（pid.codes）",
     0x28E9: "GigaDevice", 0x2E3C: "Artery", 0x1366: "SEGGER", 0x1B4F: "SparkFun", 0x03EB: "Microchip (Atmel)", 0x04D8: "Microchip",
-    0x1FC9: "NXP",
+    0x1FC9: "NXP", 0x15A2: "NXP (Freescale)",
 }
 
 
