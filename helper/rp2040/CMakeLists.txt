@@ -12,3 +12,4 @@ target_link_libraries(rp2040_reader pico_stdlib hardware_flash hardware_watchdog
 pico_enable_stdio_usb(rp2040_reader 0)
 pico_enable_stdio_uart(rp2040_reader 0)
 pico_add_extra_outputs(rp2040_reader)
+include(../ram_flash.cmake)
